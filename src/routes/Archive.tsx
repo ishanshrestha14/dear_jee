@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { Link } from 'react-router-dom'
 import { LetterCard } from '../components/LetterCard'
 import { LetterModal } from '../components/LetterModal'
 import { ShareModal } from '../components/ShareModal'
 import { Toast } from '../components/Toast'
+import { Button } from '../components/Button'
+import { ErrorNote } from '../components/ErrorNote'
 import { useLettersContext } from '../hooks/LettersProvider'
 import { useAuth } from '../auth/useAuth'
 import type { Letter } from '../data/types'
@@ -46,19 +47,20 @@ export default function Archive() {
   }
 
   if (error !== null) {
-    return <p className="py-20 text-center font-ui text-sm text-accent">{error}</p>
+    return (
+      <div className="flex justify-center py-20">
+        <ErrorNote>{error}</ErrorNote>
+      </div>
+    )
   }
 
   if (archived.length === 0) {
     return (
       <div className="py-24 text-center">
         <p className="font-hand text-3xl text-ink-ui">Nothing kept here yet</p>
-        <Link
-          to="/"
-          className="mt-6 inline-block font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
-        >
+        <Button variant="quiet" to="/" className="mt-6">
           Back to your letters
-        </Link>
+        </Button>
       </div>
     )
   }
@@ -67,15 +69,12 @@ export default function Archive() {
     <>
       <div className="mb-6 flex items-baseline justify-between">
         <h1 className="font-hand text-3xl text-ink-ui">Kept</h1>
-        <Link
-          to="/"
-          className="font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-        >
+        <Button variant="quiet" to="/">
           Back
-        </Link>
+        </Button>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4">
         {archived.map((letter) => (
           <LetterCard
             key={letter.id}
@@ -123,7 +122,7 @@ export default function Archive() {
                 if (!result.ok) setToast(result.error ?? 'That did not work.')
               })()
             }}
-            onCopied={() => setToast('Link copied! Send it to them on WhatsApp 💌')}
+            onCopied={() => setToast('Link copied. Send it to them on WhatsApp')}
           />
         )}
         {toast !== null && <Toast key="toast" message={toast} onDone={() => setToast(null)} />}
