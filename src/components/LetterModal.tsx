@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Archive, ArchiveRestore, Heart, Share2, Trash2, X } from 'lucide-react'
 import { PaperTexture } from '../design/PaperTexture'
 import { FoldedCorner } from '../design/FoldedCorner'
+import { Creases } from '../design/Creases'
+import { EASE_PAPER } from '../design/motion'
 import { LetterSheet } from './LetterSheet'
+import { Button } from './Button'
+import { iconButtonLayout } from './styles'
 import type { Letter } from '../data/types'
 
 interface LetterModalProps {
@@ -143,28 +147,52 @@ export function LetterModal({
         layoutId={`letter-${letter.id}`}
         onClick={(event) => event.stopPropagation()}
         transition={{ type: 'spring', stiffness: 210, damping: 26 }}
-        className="relative w-full max-w-[600px] focus:outline-none"
+        className="relative w-full max-w-[600px] rounded-letter shadow-letter-lifted focus:outline-none"
       >
-        <PaperTexture className="p-8 sm:p-12" ornament={folded ? <FoldedCorner /> : null}>
+        <PaperTexture
+          className="p-6 sm:p-12"
+          ornament={
+            <>
+              <Creases />
+              {/*
+                The acknowledging motion: the corner turns down from its own
+                point. initial={false} so a letter that was already folded
+                opens folded rather than re-playing the gesture every time.
+              */}
+              <AnimatePresence initial={false}>
+                {folded && (
+                  <motion.div
+                    key="fold"
+                    className="pointer-events-none absolute bottom-0 left-0 h-7 w-7"
+                    style={{ transformOrigin: 'bottom left' }}
+                    initial={{ opacity: 0, scale: 0.85 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.85 }}
+                    transition={{ duration: 0.24, ease: EASE_PAPER }}
+                  >
+                    <FoldedCorner />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </>
+          }
+        >
           {/*
             Close lives as an overlay above LetterSheet (not inside it —
             LetterSheet is the letter's own content, shared with the public
-            page, which has no close button) but nudged to land level with
-            the salutation it sits beside rather than floating off on its
-            own. Share moved down to the bottom action row with Archive and
-            Delete; the previous top-right Share button here was a
-            duplicate left over from an earlier pass.
+            page, which has no close button). Its 44px box is centred on the
+            salutation's line and its glyph aligned to the text's right edge;
+            LetterSheet's reserveTopRight keeps a long salutation from
+            running underneath it.
           */}
-          <motion.button
-            type="button"
+          <Button
+            variant="icon"
             onClick={onClose}
             aria-label="Close letter"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.92 }}
-            className="absolute right-6 top-0 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-paper-edge/50 text-ink-muted ring-1 ring-paper-edge transition-colors hover:bg-accent-soft/50 hover:text-accent sm:right-10"
+            className="absolute -right-3 -top-1.5 z-10 sm:right-3"
           >
-            <X size={16} strokeWidth={2.25} />
-          </motion.button>
+            <X size={18} strokeWidth={1.5} />
+          </Button>
 
           <LetterSheet
             salutation={letter.salutation}
@@ -173,90 +201,79 @@ export function LetterModal({
             authorName={authorName}
             recipientName={recipientName}
             createdAt={letter.createdAt}
+            reserveTopRight
           />
 
-          <div className="mt-10 flex items-center justify-end gap-4 border-t border-paper-edge pt-5">
+          <div className="mt-10 border-t border-paper-edge pt-4">
             {confirmingDelete ? (
-              <>
-                <span className="font-ui text-xs text-ink-muted">
-                  Delete this letter permanently?
-                </span>
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  className="px-3 py-3.5 font-ui text-xs text-accent underline underline-offset-4"
-                >
-                  Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmingDelete(false)}
-                  className="px-3 py-3.5 font-ui text-xs text-ink-muted underline underline-offset-4"
-                >
-                  Cancel
-                </button>
-              </>
+              <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-1">
+                <p className="mr-auto font-ui text-sm text-ink-ui">
+                  Delete your copy of this letter? This can't be undone.
+                </p>
+                <Button variant="destructive" onClick={onDelete}>
+                  Delete letter
+                </Button>
+                <Button variant="quiet" onClick={() => setConfirmingDelete(false)}>
+                  Keep it
+                </Button>
+              </div>
             ) : (
-              <>
-                {onFold !== undefined && (
-                  <motion.button
-                    type="button"
-                    onClick={onFold}
-                    aria-pressed={folded}
-                    aria-label="Love this letter"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
-                    className={`rounded-full p-1.5 transition-colors ${
-                      folded ? 'text-accent' : 'text-ink-muted hover:text-accent'
-                    }`}
-                  >
-                    {/*
-                      The heart is the verb; the turned-down corner it leaves on
-                      the page is the trace. Filled when loved, outline when not
-                      — the state has to survive without colour, since text-accent
-                      alone would not reach a low-vision reader, and aria-pressed
-                      carries it for a screen reader.
-
-                      No animation on the fill: a heart that pops is the chat-app
-                      instinct this app keeps declining, and it would need a
-                      reduced-motion story the whileTap scale already provides.
-                    */}
-                    <Heart size={18} fill={folded ? 'currentColor' : 'none'} />
-                  </motion.button>
-                )}
-                <motion.button
-                  type="button"
-                  onClick={onShare}
-                  aria-label="Share this letter"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="rounded-full p-1.5 text-ink-muted transition-colors hover:text-accent"
-                >
-                  <Share2 size={18} />
-                </motion.button>
-                {!readOnly && (
-                  <motion.button
-                    type="button"
-                    onClick={onArchive}
-                    aria-label={archived ? 'Move back to inbox' : 'Archive this letter'}
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="rounded-full p-1.5 text-ink-muted transition-colors hover:text-accent"
-                  >
-                    {archived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
-                  </motion.button>
-                )}
-                <motion.button
-                  type="button"
+              /*
+                Delete sits alone at the far end from the reading verbs, so the
+                irreversible one is never the neighbour of a routine one.
+              */
+              <div className="-mx-3 flex items-center justify-between">
+                <Button
+                  variant="icon"
                   onClick={() => setConfirmingDelete(true)}
                   aria-label="Delete this letter"
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="rounded-full p-1.5 text-ink-muted transition-colors hover:text-accent"
                 >
-                  <Trash2 size={18} />
-                </motion.button>
-              </>
+                  <Trash2 size={18} strokeWidth={1.5} />
+                </Button>
+
+                <div className="flex items-center gap-1">
+                  {onFold !== undefined && (
+                    <button
+                      type="button"
+                      onClick={onFold}
+                      aria-pressed={folded}
+                      aria-label="Love this letter"
+                      className={`${iconButtonLayout} ${
+                        folded ? 'text-accent' : 'text-ink-muted hover:text-ink-ui'
+                      }`}
+                    >
+                      {/*
+                        The heart is the verb; the turned-down corner it leaves on
+                        the page is the trace. Filled when loved, outline when not
+                        — the state has to survive without colour, since text-accent
+                        alone would not reach a low-vision reader, and aria-pressed
+                        carries it for a screen reader.
+
+                        No animation on the fill: a heart that pops is the chat-app
+                        instinct this app keeps declining. The press is the CSS
+                        active scale every icon button shares.
+                      */}
+                      <Heart size={18} strokeWidth={1.5} fill={folded ? 'currentColor' : 'none'} />
+                    </button>
+                  )}
+                  <Button variant="icon" onClick={onShare} aria-label="Share this letter">
+                    <Share2 size={18} strokeWidth={1.5} />
+                  </Button>
+                  {!readOnly && (
+                    <Button
+                      variant="icon"
+                      onClick={onArchive}
+                      aria-label={archived ? 'Move back to your letters' : 'Move to Kept'}
+                    >
+                      {archived ? (
+                        <ArchiveRestore size={18} strokeWidth={1.5} />
+                      ) : (
+                        <Archive size={18} strokeWidth={1.5} />
+                      )}
+                    </Button>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </PaperTexture>

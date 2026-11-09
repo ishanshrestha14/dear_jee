@@ -11,6 +11,12 @@ interface LetterSheetProps {
   authorName: string
   recipientName: string
   createdAt: string
+  /**
+   * Keeps the salutation clear of an overlay in the top-right corner — the
+   * modal's close button. A 60-character salutation would otherwise run
+   * underneath it on a phone. The public page has no overlay and leaves it off.
+   */
+  reserveTopRight?: boolean
 }
 
 /**
@@ -29,14 +35,18 @@ export function LetterSheet({
   authorName,
   recipientName,
   createdAt,
+  reserveTopRight = false,
 }: LetterSheetProps) {
   useEffect(() => {
     void loadLetterFont(bodyFont)
   }, [bodyFont])
 
   return (
-    <div className="px-2 sm:px-6">
-      <p className="text-lg text-ink-letter" style={{ fontFamily: fontStack(bodyFont) }}>
+    <div className="sm:px-6">
+      <p
+        className={`break-words text-letter text-ink-letter ${reserveTopRight ? 'pr-10' : ''}`}
+        style={{ fontFamily: fontStack(bodyFont) }}
+      >
         Dear {salutation ?? recipientName},
       </p>
 
@@ -48,19 +58,20 @@ export function LetterSheet({
         breaks the page.
       */}
       <p
-        className="mt-5 whitespace-pre-wrap break-words text-[17px] leading-[1.85] text-ink-letter"
+        className="mt-5 whitespace-pre-wrap break-words text-letter text-ink-letter"
         style={{ fontFamily: fontStack(bodyFont) }}
       >
         {body}
       </p>
 
       <div className="mt-8 text-right">
-        <p className="font-hand text-3xl text-ink-ui">With love, {authorName}</p>
+        <p className="break-words font-hand text-3xl text-ink-ui">With love, {authorName}</p>
         {/*
-          The date as a postmark rather than a caption: a ring of paper-edge
-          around it, set small and wide. Still the same formatted date string.
+          Small, muted, sentence case — what the PRD asked for. This was an
+          uppercase tracked pill styled as a postmark; it read as a status
+          badge on the one surface that should carry no chrome at all.
         */}
-        <p className="mt-3 inline-block rounded-full border border-paper-edge px-3 py-1 font-ui text-[11px] font-semibold uppercase tracking-[0.13em] text-ink-muted">
+        <p className="mt-3 font-ui text-xs tabular-nums text-ink-muted">
           {formatLetterTimestamp(createdAt)}
         </p>
       </div>

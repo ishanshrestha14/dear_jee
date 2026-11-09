@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Link as LinkIcon, X } from 'lucide-react'
 import { PaperTexture } from '../design/PaperTexture'
+import { EASE_PAPER } from '../design/motion'
+import { Button } from './Button'
+import { fieldStyles, labelStyles } from './styles'
 import type { Letter } from '../data/types'
 
 interface ShareModalProps {
@@ -17,6 +20,9 @@ interface ShareModalProps {
  * roles to grant and nobody to invite; there is only "can a stranger with the
  * link read this".
  */
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export function ShareModal({ letter, onClose, onSetShared, onCopied }: ShareModalProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState(false)
@@ -26,8 +32,31 @@ export function ShareModal({ letter, onClose, onSetShared, onCopied }: ShareModa
     const previouslyFocused = document.activeElement as HTMLElement | null
     panelRef.current?.focus()
 
+    // Escape closes; Tab stays inside the panel. Without the trap, Tab walked
+    // out of the share panel into the letter modal underneath it. Same
+    // approach as LetterModal's.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      if (event.shiftKey) {
+        if (active === first || !panel.contains(active)) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (active === last || !panel.contains(active)) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -63,41 +92,43 @@ export function ShareModal({ letter, onClose, onSetShared, onCopied }: ShareModa
       aria-modal="true"
       aria-label="Share this letter"
     >
-      <div className="fixed inset-0 bg-ink-ui/30 backdrop-blur-[2px]" aria-hidden />
+      <div className="fixed inset-0 bg-ink-ui/30 backdrop-blur-sm" aria-hidden />
 
       <motion.div
         ref={panelRef}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        initial={{ scale: 0.96 }}
-        animate={{ scale: 1 }}
-        className="relative w-full max-w-[420px] focus:outline-none"
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.98 }}
+        transition={{ duration: 0.24, ease: EASE_PAPER }}
+        className="relative w-full max-w-[420px] rounded-letter shadow-letter-lifted focus:outline-none"
       >
-        <PaperTexture className="p-7">
-          <button
-            type="button"
+        <PaperTexture className="p-6 sm:p-8">
+          <Button
+            variant="icon"
             onClick={onClose}
             aria-label="Close sharing"
-            className="absolute right-4 top-4 rounded-full p-2 text-ink-muted transition-colors hover:text-accent"
+            className="absolute -right-3 -top-2"
           >
-            <X size={16} />
-          </button>
+            <X size={18} strokeWidth={1.5} />
+          </Button>
 
-          <h2 className="font-hand text-3xl text-ink-ui">Share this letter</h2>
+          <h2 className="pr-10 font-hand text-3xl text-ink-ui">Share this letter</h2>
           <p className="mt-2 font-ui text-sm text-ink-muted">
             {letter.isPublic
               ? 'Anyone with the link can read this.'
               : 'Only the two of you can read this.'}
           </p>
 
-          <label htmlFor="access" className="mt-6 block font-ui text-xs text-ink-muted">
+          <label htmlFor="access" className={`mt-6 ${labelStyles}`}>
             Who can read it
           </label>
           <select
             id="access"
             value={letter.isPublic ? 'public' : 'private'}
             onChange={(event) => onSetShared(event.target.value === 'public')}
-            className="mt-1 w-full rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-sm text-ink-ui focus:border-accent focus:outline-none"
+            className={`mt-2 ${fieldStyles}`}
           >
             <option value="private">Only you two</option>
             <option value="public">Anyone with the link</option>
@@ -105,17 +136,13 @@ export function ShareModal({ letter, onClose, onSetShared, onCopied }: ShareModa
 
           {letter.isPublic && letter.shareSlug !== null && (
             <>
-              <p className="mt-5 break-all rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-xs text-ink-muted">
+              <p className="mt-6 break-all rounded-control border border-paper-edge bg-paper-app px-3 py-3 font-ui text-xs text-ink-muted">
                 {url}
               </p>
-              <button
-                type="button"
-                onClick={() => void copy()}
-                className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 font-ui text-sm font-medium text-paper-app transition-shadow hover:shadow-letter-lifted"
-              >
-                {copied ? <Check size={15} /> : <LinkIcon size={15} />}
+              <Button variant="primary" onClick={() => void copy()} className="mt-4">
+                {copied ? <Check size={16} strokeWidth={1.5} /> : <LinkIcon size={16} strokeWidth={1.5} />}
                 {copied ? 'Copied' : 'Copy link'}
-              </button>
+              </Button>
             </>
           )}
         </PaperTexture>
