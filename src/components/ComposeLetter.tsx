@@ -197,9 +197,11 @@ export function ComposeLetter({
 
           {/*
             The one place pills stay: these are type specimens, each set in its
-            own face, not buttons — the chip is the swatch.
+            own face, not buttons — the chip is the swatch. -mx-3 cancels the
+            chips' own padding so the first face's text lines up with the
+            letter's left edge when the row wraps on a phone.
           */}
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="-mx-3 flex flex-wrap items-center gap-1">
             {BODY_FONTS.map((font) => (
               <button
                 key={font.id}

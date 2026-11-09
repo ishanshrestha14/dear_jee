@@ -26,7 +26,7 @@ export function LetterCard({ letter, authorName, unread, onOpen }: LetterCardPro
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: EASE_PAPER }}
       whileHover={{ boxShadow: 'var(--shadow-letter-lifted)' }}
-      className="w-full rounded-letter text-left"
+      className="w-full min-w-0 rounded-letter text-left"
     >
       <PaperTexture
         className="p-6 sm:p-7"
@@ -43,7 +43,7 @@ export function LetterCard({ letter, authorName, unread, onOpen }: LetterCardPro
           )}
         </div>
         <p
-          className="mt-3 line-clamp-2 min-h-[3.25em] break-words text-[15px] leading-relaxed text-ink-letter"
+          className="mt-3 line-clamp-2 min-h-[3.25em] wrap-anywhere text-[15px] leading-relaxed text-ink-letter"
           style={{ fontFamily: fontStack(letter.bodyFont) }}
         >
           {snippet(letter.message, 140)}

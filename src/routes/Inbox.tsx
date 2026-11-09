@@ -194,7 +194,7 @@ export default function Inbox() {
                 aria-expanded={expanded}
                 className="w-full text-left"
               >
-                <p className="whitespace-pre-wrap break-words font-letter text-[15px] leading-relaxed text-ink-letter">
+                <p className="whitespace-pre-wrap wrap-anywhere font-letter text-[15px] leading-relaxed text-ink-letter">
                   {expanded ? letter.message : snippet(letter.message, 100)}
                 </p>
               </button>
@@ -265,7 +265,7 @@ export default function Inbox() {
           const confirmingCancel = confirmingScheduledCancelId === letter.id
           return (
             <li key={letter.id} className={`${pendingItem} border-dashed`}>
-              <p className="break-words font-letter text-[15px] leading-relaxed text-ink-letter">
+              <p className="wrap-anywhere font-letter text-[15px] leading-relaxed text-ink-letter">
                 {snippet(letter.message, 100)}
               </p>
               <p className="mt-2 font-ui text-xs tabular-nums text-ink-muted">
@@ -413,7 +413,7 @@ export default function Inbox() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {letters.map((letter) => (
           <LetterCard
             key={letter.id}
