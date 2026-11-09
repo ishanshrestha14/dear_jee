@@ -812,8 +812,8 @@ change to `src/data/`, `src/hooks/`, `supabase/` or the five letter fonts.
   carry two creases where a letter folds into thirds (`src/design/Creases.tsx`).
   The dog-ear casts a sliver of shadow. Held and scheduled letters are drawn
   as the reverse of the paper.
-- **One column.** Header, letters, compose and settings share a 600px column.
-  The inbox is a single pile, not a two-up grid.
+- **Columns.** The inbox, Kept and chapters keep their two-up grid in the
+  768px shell. Single sheets (a letter, compose, settings) centre at 600px.
 - **Copy.** "Kept" everywhere for the archive. Held letters are "Not sent
   yet" and the draft notice is "Picked up where you left off". The 💌 and 📅
   are gone, and so is the exclamation mark. The footer ❤️ stays.

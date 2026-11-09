@@ -105,7 +105,7 @@ export default function Chapter() {
           Nothing left in this chapter.
         </p>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           {letters.map((letter) => (
             <LetterCard
               key={letter.id}

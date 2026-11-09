@@ -49,7 +49,7 @@ export default function Settings() {
   const sectionHeading = 'font-ui text-sm font-medium text-ink-ui'
 
   return (
-    <div className="pt-4">
+    <div className="mx-auto max-w-[600px] pt-4">
       <PaperTexture className="p-6 sm:p-12">
         <h1 className="font-hand text-3xl text-ink-ui">You</h1>
 

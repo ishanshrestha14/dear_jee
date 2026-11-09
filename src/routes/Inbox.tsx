@@ -413,11 +413,7 @@ export default function Inbox() {
         </div>
       )}
 
-      {/*
-        One column, the same 600px as every other screen: a pile of letters
-        on a desk, not a grid of tiles.
-      */}
-      <div className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         {letters.map((letter) => (
           <LetterCard
             key={letter.id}

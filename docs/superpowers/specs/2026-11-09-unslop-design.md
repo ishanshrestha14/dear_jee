@@ -630,7 +630,7 @@ page, and it stays motion-free.
 | Q2 | `src/design/motion.ts` for framer's ease (a token outside `tokens.css`) | yes, with a comment linking it to `--ease-paper` |
 | Q3 | Button radius: keep pills, or go to the control radius (10px)? | 10px for buttons and fields, pills only for the font chips, dots and the toast |
 | Q4 | Primary label contrast is 3.19:1. Options: keep it (record it like `ink-muted`) · `ink-ui` label at 4.43 · `ink-ui` fill with a cream label (14:1, and accent then marks only selection and unread) | your call. I'd keep the cream label and record it, because the other two change the app's colour identity |
-| Q5 | Inbox width: keep the 768 two-column grid, or one 600 column of stacked letters to match every other screen? | 600 single column. A pile of letters reads as a desk; a grid of tiles reads as a dashboard |
+| Q5 | Inbox width: keep the 768 two-column grid, or one 600 column of stacked letters to match every other screen? | 600 single column. **Overruled after seeing it built: the two-up grid stays, in the 768 shell** |
 | Q6 | "Unsent" collision: rename the held section, the draft notice, or both? | held → "Not sent yet"; draft → "Picked up where you left off, {date}" |
 | Q7 | "Archive" or "Kept"? | "Kept" everywhere in visible copy; the route stays `/archive` |
 | Q8 | Settings has no delete-account control and no invite link, though the brief assumes both. Out of scope as a UI pass? | out of scope: they're features, not polish. Note them for the backlog |

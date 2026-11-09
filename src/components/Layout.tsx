@@ -7,11 +7,11 @@ interface LayoutProps {
 }
 
 /**
- * Header, content and footer share one column: 600px of paper on desktop,
- * the screen less 16px of desk each side on a phone. The wordmark's left edge
- * is the letter's left edge on every route.
+ * Header, content and footer share one column: wide enough for the inbox's
+ * two-up grid on desktop, the screen less 16px of desk each side on a phone.
+ * Single sheets (a letter, compose, settings) centre at 600px inside it.
  */
-const COLUMN = 'mx-auto w-full max-w-[648px] px-4 sm:px-6'
+const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-6'
 
 // NavLink sets aria-current="page" itself; the current page is marked by full
 // ink, nothing more — no pill, no underline bar.
