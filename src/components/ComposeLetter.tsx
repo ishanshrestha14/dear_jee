@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Send } from 'lucide-react'
 import { PaperTexture } from '../design/PaperTexture'
 import { fontStack, loadLetterFont } from '../design/letterFonts'
@@ -88,6 +88,24 @@ export function ComposeLetter({
     onDraftChange({ message, salutation, bodyFont })
   }, [message, salutation, bodyFont, onDraftChange])
 
+  // The page grows with the letter instead of the letter scrolling inside a
+  // twelve-row box: a long letter scrolls the whole page, the way a long
+  // sheet of paper would. rows={12} still sets the starting height, because
+  // resetting to 'auto' first lets the box shrink back as well as grow. The
+  // face is a dependency because a different font wraps to a different height.
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = textareaRef.current
+      if (el === null) return
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [message, bodyFont])
+
   const words = message.trim() === '' ? 0 : message.trim().split(/\s+/).length
   const valid = validateLetter(message).ok
   const dirty = message.trim().length > 0
@@ -155,6 +173,7 @@ export function ComposeLetter({
         </p>
 
         <textarea
+          ref={textareaRef}
           value={message}
           onChange={(event) => {
             setMessage(event.target.value)
@@ -167,7 +186,7 @@ export function ComposeLetter({
           aria-describedby="compose-word-count"
           placeholder="Tell them what you were thinking about this morning…"
           style={{ fontFamily: fontStack(bodyFont) }}
-          className="mt-5 w-full resize-none bg-transparent text-letter text-ink-letter placeholder:text-ink-muted/60 focus:outline-none disabled:opacity-60"
+          className="mt-5 w-full resize-none overflow-hidden bg-transparent text-letter text-ink-letter placeholder:text-ink-muted/60 focus:outline-none disabled:opacity-60"
         />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-paper-edge pt-4">

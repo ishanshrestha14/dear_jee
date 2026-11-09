@@ -118,7 +118,7 @@ export function LetterModal({
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 py-10 sm:py-16"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain p-4 py-10 sm:py-16"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -126,6 +126,11 @@ export function LetterModal({
       role="dialog"
       aria-modal="true"
       aria-label={`Letter from ${authorName}`}
+      // A long letter scrolls THIS container, not the page. layoutScroll tells
+      // Framer it scrolls, so the layoutId panel is measured against the
+      // scrolled position rather than snapping back to the top on re-render.
+      // overscroll-contain stops iOS chaining the scroll to the page behind.
+      layoutScroll
     >
       {/*
         will-change keeps this on its own compositing layer for as long as
