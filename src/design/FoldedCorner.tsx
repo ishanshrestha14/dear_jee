@@ -17,6 +17,10 @@
  * reverse (`paper-app`, a shade off the letter tone) and the crease is the
  * fold line (`paper-edge`).
  *
+ * Under the flap, a sliver of shadow along the crease — `ink-ui` at very low
+ * alpha, an existing token rather than a new colour. Without it the flap and
+ * the page are two creams about 3% apart and the fold barely reads as one.
+ *
  * aria-hidden: the fold's meaning reaches a screen reader through the toggle
  * button's label, not through a decorative triangle announced mid-letter.
  */
@@ -27,6 +31,12 @@ export function FoldedCorner() {
       viewBox="0 0 28 28"
       className="pointer-events-none absolute bottom-0 left-0 h-7 w-7"
     >
+      <path
+        d="M1.5 -1.5 L29.5 26.5 L1.5 26.5 Z"
+        fill="currentColor"
+        fillOpacity="0.08"
+        className="text-ink-ui"
+      />
       <path d="M0 0 L28 28 L0 28 Z" fill="currentColor" className="text-paper-app" />
       <path
         d="M0 0 L28 28"

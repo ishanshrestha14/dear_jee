@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ArrowUp } from 'lucide-react'
 
 const SHOW_AFTER_PX = 300
 
@@ -9,10 +10,13 @@ export function scrollToTop() {
 
 /**
  * Fixed bottom-right, appears once the page has scrolled past roughly a
- * screen's worth. Terracotta, matching the app's one accent color — nothing
- * here is a new color, per the fixed palette in tokens.css.
+ * screen's worth. A utility, so it is quiet: paper with a hairline and a muted
+ * arrow — accent is kept for the one action a screen is for.
+ *
+ * `raised` lifts it clear of a toast, which is centred at the same height and
+ * on a 375px screen is wide enough to run underneath it.
  */
-export function ScrollToTopButton() {
+export function ScrollToTopButton({ raised = false }: { raised?: boolean }) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
@@ -29,20 +33,11 @@ export function ScrollToTopButton() {
       type="button"
       onClick={scrollToTop}
       aria-label="Scroll to top"
-      className="fixed bottom-6 right-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-accent text-paper-app shadow-letter-lifted transition-opacity hover:opacity-90"
+      className={`fixed bottom-6 right-6 z-[61] flex h-11 w-11 items-center justify-center rounded-full bg-paper-letter text-ink-muted shadow-letter ring-1 ring-paper-edge transition-[color,transform] duration-300 ease-paper hover:text-ink-ui ${
+        raised ? '-translate-y-16' : ''
+      }`}
     >
-      <svg
-        aria-hidden
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="h-5 w-5"
-      >
-        <path d="M10 15V5M4 9l6-6 6 6" />
-      </svg>
+      <ArrowUp size={18} strokeWidth={1.5} />
     </button>
   )
 }

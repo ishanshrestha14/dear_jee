@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { LetterCard } from '../components/LetterCard'
 import { LetterModal } from '../components/LetterModal'
 import { ShareModal } from '../components/ShareModal'
 import { Toast } from '../components/Toast'
+import { Button } from '../components/Button'
+import { ErrorNote } from '../components/ErrorNote'
 import { useAuth } from '../auth/useAuth'
 import { useBonds } from '../hooks/useBonds'
 import { letterRepository } from '../data'
@@ -80,7 +82,11 @@ export default function Chapter() {
   }
 
   if (error !== null) {
-    return <p className="py-20 text-center font-ui text-sm text-accent">{error}</p>
+    return (
+      <div className="flex justify-center py-20">
+        <ErrorNote>{error}</ErrorNote>
+      </div>
+    )
   }
 
   return (
@@ -89,12 +95,9 @@ export default function Chapter() {
         <h1 className="font-hand text-3xl text-ink-ui">
           {bond?.partnerName || 'Someone'}
         </h1>
-        <Link
-          to="/chapters"
-          className="font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-        >
+        <Button variant="quiet" to="/chapters">
           All chapters
-        </Link>
+        </Button>
       </div>
 
       {letters.length === 0 ? (
@@ -102,7 +105,7 @@ export default function Chapter() {
           Nothing left in this chapter.
         </p>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {letters.map((letter) => (
             <LetterCard
               key={letter.id}
@@ -172,7 +175,7 @@ export default function Chapter() {
                 }
               })()
             }}
-            onCopied={() => setToast('Link copied! Send it to them on WhatsApp 💌')}
+            onCopied={() => setToast('Link copied. Send it to them on WhatsApp')}
           />
         )}
         {toast !== null && <Toast key="toast" message={toast} onDone={() => setToast(null)} />}

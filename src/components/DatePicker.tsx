@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { buttonStyles } from './styles'
 
 interface DatePickerProps {
   /** `YYYY-MM-DD`, the selected day — or null if nothing is chosen yet. */
@@ -9,7 +10,9 @@ interface DatePickerProps {
   min: string
 }
 
-const WEEKDAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+// Two letters, sentence case: no uppercase label, and no pair of S's or T's
+// to tell apart by position alone.
+const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 
 function pad(n: number): string {
   return n.toString().padStart(2, '0')
@@ -57,31 +60,31 @@ export function DatePicker({ value, onChange, min }: DatePickerProps) {
   })
 
   return (
-    <div className="w-64 rounded-letter border border-paper-edge bg-paper-letter p-3">
-      <div className="flex items-center justify-between px-1">
+    <div className="w-72 max-w-full rounded-control border border-paper-edge p-3">
+      <div className="flex items-center justify-between">
         <button
           type="button"
           onClick={goPrevMonth}
           disabled={atMinMonth}
           aria-label="Previous month"
-          className="rounded-full p-1 text-ink-muted transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-30"
+          className={buttonStyles.icon}
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={18} strokeWidth={1.5} />
         </button>
-        <span className="font-ui text-xs font-medium text-ink-ui">{monthLabel}</span>
+        <span className="font-ui text-sm font-medium text-ink-ui">{monthLabel}</span>
         <button
           type="button"
           onClick={goNextMonth}
           aria-label="Next month"
-          className="rounded-full p-1 text-ink-muted transition-colors hover:text-accent"
+          className={buttonStyles.icon}
         >
-          <ChevronRight size={16} />
+          <ChevronRight size={18} strokeWidth={1.5} />
         </button>
       </div>
 
       <div className="mt-2 grid grid-cols-7 gap-y-1 text-center">
         {WEEKDAY_LABELS.map((label, i) => (
-          <span key={i} className="font-ui text-[10px] uppercase tracking-wide text-ink-muted">
+          <span key={i} className="py-1 font-ui text-xs text-ink-muted">
             {label}
           </span>
         ))}
@@ -97,7 +100,7 @@ export function DatePicker({ value, onChange, min }: DatePickerProps) {
               disabled={disabled}
               onClick={() => onChange(dateStr)}
               aria-pressed={isSelected}
-              className={`rounded-full py-1 font-ui text-xs transition-colors ${
+              className={`mx-auto h-9 w-9 rounded-full font-ui text-sm tabular-nums transition-colors duration-150 ease-paper ${
                 isSelected
                   ? 'bg-accent text-paper-app'
                   : disabled

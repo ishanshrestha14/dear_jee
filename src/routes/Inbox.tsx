@@ -10,6 +10,8 @@ import { useLettersContext } from '../hooks/LettersProvider'
 import { useBonds } from '../hooks/useBonds'
 import { useAuth } from '../auth/useAuth'
 import { InviteLink } from '../components/InviteLink'
+import { Button } from '../components/Button'
+import { ErrorNote } from '../components/ErrorNote'
 import { cancelledByBondEnding, formatLetterDate, formatLetterTimestamp, snippet } from '../lib/format'
 import type { Letter } from '../data/types'
 
@@ -128,7 +130,7 @@ export default function Inbox() {
     if (newArrivals.length === 0) return
     const who = partnerName || 'them'
     const message =
-      newArrivals.length === 1 ? `New letter from ${who} 💌` : `${newArrivals.length} new letters from ${who} 💌`
+      newArrivals.length === 1 ? `New letter from ${who}` : `${newArrivals.length} new letters from ${who}`
     setToast({
       message,
       durationMs: 5000,
@@ -145,108 +147,105 @@ export default function Inbox() {
   }
 
   if (error) {
-    return <p className="py-20 text-center font-ui text-sm text-accent">{error}</p>
+    return (
+      <div className="flex justify-center py-20">
+        <ErrorNote>{error}</ErrorNote>
+      </div>
+    )
   }
 
   const endedBondNotice = unseenEnd !== null && (
-    <div className="mb-6 rounded-letter border border-paper-edge bg-paper-letter px-5 py-4 text-left">
+    <div className="mb-8 rounded-letter border border-paper-edge bg-paper-letter px-6 py-4 text-left">
       <p className="font-letter text-ink-letter">
         Your bond with {unseenEnd.partnerName || 'them'} ended. Your letters are in{' '}
-        <Link to="/chapters" className="underline underline-offset-4 hover:text-accent">
+        <Link to="/chapters" className="underline underline-offset-4 hover:text-ink-ui">
           Past chapters
         </Link>
         .
       </p>
-      <button
-        type="button"
-        onClick={() => void acknowledgeEnd(unseenEnd.id)}
-        className="mt-3 font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-      >
+      <Button variant="quiet" onClick={() => void acknowledgeEnd(unseenEnd.id)} className="mt-1">
         Thanks, I know
-      </button>
+      </Button>
     </div>
   )
+
+  // Held and scheduled letters are drawn as the REVERSE of the paper: the
+  // paper-app tone the dog-ear's flap already uses for "the other side", no
+  // shadow, because they are not on the desk yet. Held has a solid edge
+  // (written, waiting); scheduled keeps its dashed one (not yet real).
+  const pendingItem = 'rounded-letter border border-paper-edge bg-paper-app px-5 py-4'
 
   // Held letters live outside any chapter, so this list belongs above the
   // letters.length === 0 branch and renders for bonded and unbonded users
   // alike: a bonded person with leftover held letters must still be able to
   // reach and send them, not just someone who has never bonded.
   const unsent = held.length > 0 && (
-    <div className="mt-8 text-left">
-      <h2 className="font-ui text-xs tracking-wide text-ink-muted">Unsent · {held.length}</h2>
+    <section className="mt-8 text-left first:mt-0">
+      <h2 className="font-ui text-xs tabular-nums text-ink-muted">Not sent yet · {held.length}</h2>
       <ul className="mt-3 space-y-3">
         {held.map((letter) => {
           const expanded = expandedHeldId === letter.id
           const confirmingDelete = confirmingHeldDeleteId === letter.id
           return (
-            <li
-              key={letter.id}
-              className="rounded-letter border border-paper-edge bg-paper-letter px-4 py-3"
-            >
+            <li key={letter.id} className={pendingItem}>
               <button
                 type="button"
                 onClick={() => setExpandedHeldId(expanded ? null : letter.id)}
                 aria-expanded={expanded}
                 className="w-full text-left"
               >
-                <p className="whitespace-pre-wrap break-words font-letter text-[15px] leading-relaxed text-ink-letter">
+                <p className="whitespace-pre-wrap wrap-anywhere font-letter text-[15px] leading-relaxed text-ink-letter">
                   {expanded ? letter.message : snippet(letter.message, 100)}
                 </p>
               </button>
-              <p className="mt-2 font-ui text-xs tracking-wide text-ink-muted">
+              <p className="mt-2 font-ui text-xs tabular-nums text-ink-muted">
                 Written {formatLetterDate(letter.createdAt)}
               </p>
-              <div className="mt-3 flex items-center gap-4">
-                {hasBond && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void (async () => {
-                        const result = await sendHeld(letter.id)
-                        if (!result.ok) setToast({ message: result.error ?? 'That did not work.' })
-                      })()
-                    }}
-                    className="font-ui text-xs text-accent underline underline-offset-4"
-                  >
-                    Send to {partnerName || 'them'}
-                  </button>
-                )}
+              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
                 {confirmingDelete ? (
                   <>
-                    <span className="font-ui text-xs text-ink-muted">Delete permanently?</span>
-                    <button
-                      type="button"
+                    <p className="mr-auto font-ui text-sm text-ink-ui">
+                      Delete this letter? This can't be undone.
+                    </p>
+                    <Button
+                      variant="destructive"
                       onClick={() => {
                         setConfirmingHeldDeleteId(null)
                         void deleteForMe(letter.id)
                       }}
-                      className="font-ui text-xs text-accent underline underline-offset-4"
                     >
-                      Delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingHeldDeleteId(null)}
-                      className="font-ui text-xs text-ink-muted underline underline-offset-4"
-                    >
-                      Cancel
-                    </button>
+                      Delete letter
+                    </Button>
+                    <Button variant="quiet" onClick={() => setConfirmingHeldDeleteId(null)}>
+                      Keep it
+                    </Button>
                   </>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingHeldDeleteId(letter.id)}
-                    className="font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-                  >
-                    Delete
-                  </button>
+                  <>
+                    {hasBond && (
+                      <Button
+                        variant="primary"
+                        onClick={() => {
+                          void (async () => {
+                            const result = await sendHeld(letter.id)
+                            if (!result.ok) setToast({ message: result.error ?? 'That did not work.' })
+                          })()
+                        }}
+                      >
+                        Send to {partnerName || 'them'}
+                      </Button>
+                    )}
+                    <Button variant="quiet" onClick={() => setConfirmingHeldDeleteId(letter.id)}>
+                      Delete
+                    </Button>
+                  </>
                 )}
               </div>
             </li>
           )
         })}
       </ul>
-    </div>
+    </section>
   )
 
   // A letter still waiting for its date, or one that will never arrive
@@ -255,8 +254,8 @@ export default function Inbox() {
   // so a plain non-null check can't tell them apart — cancelledByBondEnding
   // (src/lib/format.ts) compares its date against scheduledFor instead.
   const upcoming = scheduled.length > 0 && (
-    <div className="mt-8 text-left">
-      <h2 className="font-ui text-xs tracking-wide text-ink-muted">Scheduled · {scheduled.length}</h2>
+    <section className="mt-8 text-left first:mt-0">
+      <h2 className="font-ui text-xs tabular-nums text-ink-muted">Scheduled · {scheduled.length}</h2>
       <ul className="mt-3 space-y-3">
         {scheduled.map((letter) => {
           const isCancelledByBondEnding = cancelledByBondEnding(
@@ -265,66 +264,71 @@ export default function Inbox() {
           )
           const confirmingCancel = confirmingScheduledCancelId === letter.id
           return (
-            <li
-              key={letter.id}
-              className="rounded-letter border border-dashed border-paper-edge bg-paper-letter px-4 py-3"
-            >
-              <p className="font-letter text-[15px] leading-relaxed text-ink-letter">
+            <li key={letter.id} className={`${pendingItem} border-dashed`}>
+              <p className="wrap-anywhere font-letter text-[15px] leading-relaxed text-ink-letter">
                 {snippet(letter.message, 100)}
               </p>
-              <p className="mt-2 flex items-center gap-1.5 font-ui text-xs tracking-wide text-ink-muted">
-                <span role="img" aria-label="Calendar">
-                  📅
-                </span>
+              <p className="mt-2 font-ui text-xs tabular-nums text-ink-muted">
                 {isCancelledByBondEnding
                   ? 'Not delivered — bond ended'
                   : `Arrives ${formatLetterTimestamp(letter.scheduledFor!)}`}
               </p>
-              <div className="mt-3 flex items-center gap-4">
-                {!isCancelledByBondEnding && (
-                  <Link
-                    to={`/compose?edit=${letter.id}`}
-                    className="font-ui text-xs text-accent underline underline-offset-4"
-                  >
-                    Edit
-                  </Link>
-                )}
+              <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1">
                 {confirmingCancel ? (
                   <>
-                    <span className="font-ui text-xs text-ink-muted">Cancel permanently?</span>
-                    <button
-                      type="button"
+                    <p className="mr-auto font-ui text-sm text-ink-ui">
+                      {isCancelledByBondEnding
+                        ? 'Remove this letter? It was never delivered.'
+                        : "Cancel this letter? It won't be sent."}
+                    </p>
+                    <Button
+                      variant="destructive"
                       onClick={() => {
                         setConfirmingScheduledCancelId(null)
                         void deleteForMe(letter.id)
                       }}
-                      className="font-ui text-xs text-accent underline underline-offset-4"
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingScheduledCancelId(null)}
-                      className="font-ui text-xs text-ink-muted underline underline-offset-4"
-                    >
+                      {isCancelledByBondEnding ? 'Remove letter' : 'Cancel letter'}
+                    </Button>
+                    <Button variant="quiet" onClick={() => setConfirmingScheduledCancelId(null)}>
                       Keep it
-                    </button>
+                    </Button>
                   </>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingScheduledCancelId(letter.id)}
-                    className="font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-                  >
-                    Cancel
-                  </button>
+                  <>
+                    {!isCancelledByBondEnding && (
+                      <Button variant="quiet" to={`/compose?edit=${letter.id}`}>
+                        Edit
+                      </Button>
+                    )}
+                    <Button
+                      variant="quiet"
+                      onClick={() => setConfirmingScheduledCancelId(letter.id)}
+                    >
+                      {isCancelledByBondEnding ? 'Remove' : 'Cancel'}
+                    </Button>
+                  </>
                 )}
               </div>
             </li>
           )
         })}
       </ul>
-    </div>
+    </section>
+  )
+
+  const toastNode = (
+    <AnimatePresence>
+      {toast !== null && (
+        <Toast
+          key="toast"
+          message={toast.message}
+          onClick={toast.onClick}
+          durationMs={toast.durationMs}
+          onDone={() => setToast(null)}
+        />
+      )}
+    </AnimatePresence>
   )
 
   if (letters.length === 0) {
@@ -346,19 +350,16 @@ export default function Inbox() {
         {unlinked && profile !== null ? (
           <InviteLink inviteCode={profile.inviteCode} />
         ) : (
-          <Link
-            to="/compose"
-            className="mt-8 inline-block rounded-full bg-accent px-6 py-2.5 font-ui text-sm font-medium text-paper-app transition-shadow hover:shadow-letter-lifted"
-          >
+          <Button variant="primary" to="/compose" className="mt-8">
             Write the first one
-          </Link>
+          </Button>
         )}
 
         {archived.length > 0 && (
           <p className="mt-8 font-ui text-sm text-ink-muted">
-            Your letters with them are in the{' '}
-            <Link to="/archive" className="underline underline-offset-4 hover:text-accent">
-              archive
+            Your letters with them are in{' '}
+            <Link to="/archive" className="underline underline-offset-4 hover:text-ink-ui">
+              Kept
             </Link>
             .
           </p>
@@ -367,27 +368,21 @@ export default function Inbox() {
         {past.length > 0 && (
           <p className="mt-8 font-ui text-sm text-ink-muted">
             Letters from a bond that ended are in{' '}
-            <Link to="/chapters" className="underline underline-offset-4 hover:text-accent">
+            <Link to="/chapters" className="underline underline-offset-4 hover:text-ink-ui">
               Past chapters
             </Link>
             .
           </p>
         )}
 
-        {unsent}
-        {upcoming}
+        {(held.length > 0 || scheduled.length > 0) && (
+          <div className="mt-12">
+            {unsent}
+            {upcoming}
+          </div>
+        )}
 
-        <AnimatePresence>
-          {toast !== null && (
-            <Toast
-              key="toast"
-              message={toast.message}
-              onClick={toast.onClick}
-              durationMs={toast.durationMs}
-              onDone={() => setToast(null)}
-            />
-          )}
-        </AnimatePresence>
+        {toastNode}
       </div>
     )
   }
@@ -397,30 +392,28 @@ export default function Inbox() {
       {endedBondNotice}
 
       {(archived.length > 0 || past.length > 0) && (
-        <div className="mb-6 text-right">
+        <div className="mb-4 flex justify-end gap-6">
           {archived.length > 0 && (
-            <Link
-              to="/archive"
-              className="font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-            >
-              Archive
-            </Link>
+            <Button variant="quiet" to="/archive">
+              Kept
+            </Button>
           )}
           {past.length > 0 && (
-            <Link
-              to="/chapters"
-              className="ml-4 font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
-            >
+            <Button variant="quiet" to="/chapters">
               Past chapters
-            </Link>
+            </Button>
           )}
         </div>
       )}
 
-      {unsent}
-      {upcoming}
+      {(held.length > 0 || scheduled.length > 0) && (
+        <div className="mb-12">
+          {unsent}
+          {upcoming}
+        </div>
+      )}
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {letters.map((letter) => (
           <LetterCard
             key={letter.id}
@@ -443,7 +436,7 @@ export default function Inbox() {
         <p className="mt-4 text-center font-ui text-xs text-ink-muted">Loading more letters…</p>
       )}
 
-      <ScrollToTopButton />
+      <ScrollToTopButton raised={toast !== null} />
 
       <AnimatePresence>
         {open && (
@@ -491,19 +484,11 @@ export default function Inbox() {
                 if (!result.ok) setToast({ message: result.error ?? 'That did not work.' })
               })()
             }}
-            onCopied={() => setToast({ message: 'Link copied! Send it to them on WhatsApp 💌' })}
-          />
-        )}
-        {toast !== null && (
-          <Toast
-            key="toast"
-            message={toast.message}
-            onClick={toast.onClick}
-            durationMs={toast.durationMs}
-            onDone={() => setToast(null)}
+            onCopied={() => setToast({ message: 'Link copied. Send it to them on WhatsApp' })}
           />
         )}
       </AnimatePresence>
+      {toastNode}
     </>
   )
 }

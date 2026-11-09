@@ -13,6 +13,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/*
+ * One keyboard focus ring for every control. ink-ui, not accent: accent is
+ * 2.88:1 against paper, under the 3:1 a focus indicator needs.
+ *
+ * Inside @layer base, not unlayered: an unlayered rule beats every Tailwind
+ * utility regardless of specificity, so the ring drew a black stroke around
+ * the compose page's textarea and every field despite their
+ * focus:outline-none. In the base layer, those utilities win again.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ink-ui);
+    outline-offset: 2px;
+  }
+}
+
 /* Honour the reader's motion preference across the whole app. */
 @media (prefers-reduced-motion: reduce) {
   *,

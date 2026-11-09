@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Button } from '../components/Button'
 
 /**
  * Reached by a mangled share link as well as by a bad in-app path, so it must
@@ -13,12 +13,9 @@ export default function NotFound() {
         <p className="mx-auto mt-3 max-w-sm font-letter text-ink-letter">
           The link may be incomplete, or the letter put away.
         </p>
-        <Link
-          to="/"
-          className="mt-6 inline-block font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
-        >
+        <Button variant="quiet" to="/" className="mt-6">
           Go to Dear Jee
-        </Link>
+        </Button>
       </div>
     </div>
   )

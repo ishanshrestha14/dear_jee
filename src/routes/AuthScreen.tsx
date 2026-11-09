@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { PaperTexture } from '../design/PaperTexture'
 import { useAuth } from '../auth/useAuth'
+import { Button } from '../components/Button'
+import { ErrorNote } from '../components/ErrorNote'
+import { fieldStyles, labelStyles } from '../components/styles'
 
 type Mode = 'signIn' | 'signUp'
 
@@ -33,15 +36,13 @@ export default function AuthScreen() {
 
   return (
     <div className="mx-auto max-w-[420px] pt-10">
-      <PaperTexture className="p-8 sm:p-10">
+      <PaperTexture className="p-6 sm:p-10">
         <h1 className="font-hand text-4xl text-ink-ui">Dear Jee</h1>
-        <p className="mt-2 font-letter text-ink-letter">
-          {mode === 'signIn' ? 'Welcome back.' : 'Letters, for the two of you.'}
-        </p>
+        <p className="mt-2 font-letter text-ink-letter">Letters, for the two of you.</p>
 
-        <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
           <div>
-            <label htmlFor="email" className="font-ui text-xs text-ink-muted">
+            <label htmlFor="email" className={labelStyles}>
               Email
             </label>
             <input
@@ -51,12 +52,12 @@ export default function AuthScreen() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-sm text-ink-ui focus:border-accent focus:outline-none"
+              className={`mt-2 ${fieldStyles}`}
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="font-ui text-xs text-ink-muted">
+            <label htmlFor="password" className={labelStyles}>
               Password
             </label>
             <input
@@ -67,35 +68,27 @@ export default function AuthScreen() {
               autoComplete={mode === 'signIn' ? 'current-password' : 'new-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-sm text-ink-ui focus:border-accent focus:outline-none"
+              className={`mt-2 ${fieldStyles}`}
             />
           </div>
 
-          {error && (
-            <p role="alert" className="font-ui text-sm text-accent">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote>{error}</ErrorNote>}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-accent px-6 py-2.5 font-ui text-sm font-medium text-paper-app transition-shadow hover:shadow-letter-lifted disabled:cursor-not-allowed disabled:opacity-40"
-          >
+          <Button variant="primary" type="submit" disabled={busy} className="w-full">
             {busy ? 'One moment…' : mode === 'signIn' ? 'Sign in' : 'Create account'}
-          </button>
+          </Button>
         </form>
 
-        <button
-          type="button"
+        <Button
+          variant="quiet"
           onClick={() => {
             setMode(mode === 'signIn' ? 'signUp' : 'signIn')
             setError(null)
           }}
-          className="mt-6 font-ui text-xs text-ink-muted underline underline-offset-4 hover:text-accent"
+          className="mt-4"
         >
           {mode === 'signIn' ? 'Need an account?' : 'Already have an account?'}
-        </button>
+        </Button>
       </PaperTexture>
     </div>
   )

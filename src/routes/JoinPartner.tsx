@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { PaperTexture } from '../design/PaperTexture'
 import { useAuth } from '../auth/useAuth'
 import { profileRepository } from '../data'
+import { Button } from '../components/Button'
 
 type Status = 'working' | 'linked' | 'failed'
 
@@ -38,7 +39,7 @@ export default function JoinPartner() {
 
   return (
     <div className="mx-auto max-w-[420px] pt-10">
-      <PaperTexture className="p-8 text-center sm:p-10">
+      <PaperTexture className="p-6 text-center sm:p-10">
         {status === 'working' && (
           <p className="font-letter text-ink-letter">Connecting you two…</p>
         )}
@@ -49,13 +50,13 @@ export default function JoinPartner() {
             <p className="mt-3 font-letter text-ink-letter">
               Write them something.
             </p>
-            <button
-              type="button"
+            <Button
+              variant="primary"
               onClick={() => navigate('/compose', { replace: true })}
-              className="mt-6 rounded-full bg-accent px-6 py-2.5 font-ui text-sm font-medium text-paper-app transition-shadow hover:shadow-letter-lifted"
+              className="mt-6"
             >
               Write a letter
-            </button>
+            </Button>
           </>
         )}
 
@@ -65,12 +66,9 @@ export default function JoinPartner() {
               {alreadyLinked ? 'Already connected' : 'That link did not work'}
             </h1>
             <p className="mt-3 font-letter text-ink-letter">{message}</p>
-            <Link
-              to="/"
-              className="mt-6 inline-block font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
-            >
+            <Button variant="quiet" to="/" className="mt-6">
               Back to your letters
-            </Link>
+            </Button>
           </>
         )}
       </PaperTexture>

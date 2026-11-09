@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { PaperTexture } from '../design/PaperTexture'
 import { FoldedCorner } from '../design/FoldedCorner'
 import { fontStack } from '../design/letterFonts'
+import { EASE_PAPER } from '../design/motion'
 import { formatLetterDate, snippet } from '../lib/format'
 import type { Letter } from '../data/types'
 
@@ -23,9 +24,9 @@ export function LetterCard({ letter, authorName, unread, onOpen }: LetterCardPro
       onClick={() => onOpen(letter)}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.4, ease: EASE_PAPER }}
       whileHover={{ boxShadow: 'var(--shadow-letter-lifted)' }}
-      className="w-full rounded-letter text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="w-full min-w-0 rounded-letter text-left"
     >
       <PaperTexture
         className="p-6 sm:p-7"
@@ -42,12 +43,12 @@ export function LetterCard({ letter, authorName, unread, onOpen }: LetterCardPro
           )}
         </div>
         <p
-          className="mt-3 line-clamp-2 min-h-[3.25em] text-[15px] leading-relaxed text-ink-letter"
+          className="mt-3 line-clamp-2 min-h-[3.25em] wrap-anywhere text-[15px] leading-relaxed text-ink-letter"
           style={{ fontFamily: fontStack(letter.bodyFont) }}
         >
           {snippet(letter.message, 140)}
         </p>
-        <p className="mt-4 font-ui text-xs tracking-wide text-ink-muted">
+        <p className="mt-4 font-ui text-xs tabular-nums text-ink-muted">
           {formatLetterDate(letter.createdAt)}
         </p>
       </PaperTexture>

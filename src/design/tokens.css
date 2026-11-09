@@ -26,6 +26,18 @@
   --shadow-letter-lifted: 0 2px 4px rgb(140 110 90 / 0.08), 0 18px 44px rgb(140 110 90 / 0.16);
 
   --radius-letter: 14px;
+  /* Buttons, fields, the date picker: a step under the paper's own radius. */
+  --radius-control: 10px;
+
+  /* The letter body, in the composer and the reader alike, so they cannot drift. */
+  --text-letter: 17px;
+  --text-letter--line-height: 1.85;
+
+  /*
+   * The one easing curve for every transition in the app. Framer Motion needs
+   * it as numbers, so src/design/motion.ts mirrors it — change both together.
+   */
+  --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /*
