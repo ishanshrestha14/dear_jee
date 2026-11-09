@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
 import { Send } from 'lucide-react'
 import { PaperTexture } from '../design/PaperTexture'
 import { fontStack, loadLetterFont } from '../design/letterFonts'
 import { DatePicker } from './DatePicker'
+import { Button } from './Button'
+import { ErrorNote } from './ErrorNote'
 import {
   kathmanduDateTimeToUtcIso,
   todayInKathmandu,
@@ -137,8 +138,8 @@ export function ComposeLetter({
 
   return (
     <div className="mx-auto max-w-[600px]">
-      <PaperTexture className="p-8 sm:p-12">
-        <p className="font-letter text-lg text-ink-letter">
+      <PaperTexture className="p-6 sm:p-12">
+        <p className="font-letter text-letter text-ink-letter">
           Dear{' '}
           <input
             type="text"
@@ -147,7 +148,7 @@ export function ComposeLetter({
             maxLength={MAX_SALUTATION_LENGTH}
             placeholder={partnerName || 'you'}
             aria-label="How to address them"
-            className="border-b border-paper-edge bg-transparent font-letter text-lg text-ink-letter placeholder:text-ink-muted/60 focus:border-accent focus:outline-none"
+            className="max-w-full border-b border-paper-edge bg-transparent font-letter text-letter text-ink-letter transition-colors duration-150 ease-paper placeholder:text-ink-muted/60 focus:border-ink-ui focus:outline-none"
             size={Math.max((salutation || partnerName || 'you').length, 4)}
           />
           ,
@@ -166,16 +167,20 @@ export function ComposeLetter({
           aria-describedby="compose-word-count"
           placeholder="Tell them what you were thinking about this morning…"
           style={{ fontFamily: fontStack(bodyFont) }}
-          className="mt-5 w-full resize-none bg-transparent text-[17px] leading-[1.85] text-ink-letter placeholder:text-ink-muted/60 focus:outline-none disabled:opacity-60"
+          className="mt-5 w-full resize-none bg-transparent text-letter text-ink-letter placeholder:text-ink-muted/60 focus:outline-none disabled:opacity-60"
         />
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-paper-edge pt-5">
-          <span id="compose-word-count" className="font-ui text-xs text-ink-muted">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-paper-edge pt-4">
+          <span id="compose-word-count" className="font-ui text-xs tabular-nums text-ink-muted">
             {words} {words === 1 ? 'word' : 'words'}
             {message.length > 4500 && ` · ${MAX_LETTER_LENGTH - message.length} characters left`}
           </span>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/*
+            The one place pills stay: these are type specimens, each set in its
+            own face, not buttons — the chip is the swatch.
+          */}
+          <div className="flex flex-wrap items-center gap-1">
             {BODY_FONTS.map((font) => (
               <button
                 key={font.id}
@@ -186,10 +191,10 @@ export function ComposeLetter({
                 }}
                 aria-pressed={bodyFont === font.id}
                 style={{ fontFamily: font.stack }}
-                className={`rounded-full px-3 py-3 text-sm transition-colors ${
+                className={`min-h-11 rounded-full px-3 text-sm transition-colors duration-150 ease-paper ${
                   bodyFont === font.id
                     ? 'bg-accent-soft text-ink-ui'
-                    : 'text-ink-muted hover:text-accent'
+                    : 'text-ink-muted hover:text-ink-ui'
                 }`}
               >
                 {font.label}
@@ -198,8 +203,8 @@ export function ComposeLetter({
           </div>
         </div>
 
-        <div className="mt-4 border-t border-paper-edge pt-4">
-          <label className="flex items-center gap-2 font-ui text-xs text-ink-muted">
+        <div className="mt-4 border-t border-paper-edge pt-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 font-ui text-sm text-ink-ui">
             <input
               type="checkbox"
               checked={scheduling}
@@ -207,19 +212,20 @@ export function ComposeLetter({
                 setScheduling(event.target.checked)
                 if (!event.target.checked) setScheduledDate(null)
               }}
+              className="h-4 w-4 accent-accent"
             />
             Schedule for later
           </label>
           {scheduling && (
-            <div className="mt-3 flex flex-wrap items-start gap-3">
+            <div className="mt-2 flex flex-wrap items-start gap-4">
               <DatePicker value={scheduledDate} min={todayKtm} onChange={setScheduledDate} />
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <input
                   type="time"
                   value={scheduledTime}
                   onChange={(event) => setScheduledTime(event.target.value)}
                   aria-label="Deliver at"
-                  className="rounded-full border border-paper-edge bg-transparent px-3 py-1.5 font-ui text-xs text-ink-ui focus:border-accent focus:outline-none"
+                  className="min-h-11 rounded-control border border-paper-edge bg-transparent px-3 font-ui text-base tabular-nums text-ink-ui transition-colors duration-150 ease-paper focus:border-ink-ui focus:outline-none"
                 />
                 <span className="font-ui text-xs text-ink-muted">Nepal time</span>
               </div>
@@ -227,55 +233,37 @@ export function ComposeLetter({
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-end gap-4">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-x-6 gap-y-2">
           {confirmingCancel ? (
             <>
-              <span className="font-ui text-xs text-ink-muted">Discard this letter?</span>
-              <button
-                type="button"
-                onClick={onCancel}
-                className="font-ui text-xs text-accent underline underline-offset-4"
-              >
-                Discard
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmingCancel(false)}
-                className="font-ui text-xs text-ink-muted underline underline-offset-4"
-              >
+              <p className="mr-auto font-ui text-sm text-ink-ui">
+                Discard this letter? What you've written will be lost.
+              </p>
+              <Button variant="destructive" onClick={onCancel}>
+                Discard letter
+              </Button>
+              <Button variant="quiet" onClick={() => setConfirmingCancel(false)}>
                 Keep writing
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="font-ui text-xs text-ink-muted underline underline-offset-4 transition-colors hover:text-accent"
-              >
+              <Button variant="quiet" onClick={handleCancel}>
                 Cancel
-              </button>
-
-              <motion.button
-                type="button"
-                onClick={handleSend}
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => void handleSend()}
                 disabled={!valid || sending || disabled}
-                whileHover={valid && !sending && !disabled ? { boxShadow: 'var(--shadow-letter-lifted)' } : undefined}
-                whileTap={valid && !sending && !disabled ? { scale: 0.97 } : undefined}
-                className="inline-flex items-center gap-2 rounded-full bg-accent px-6 py-2.5 font-ui text-sm font-medium text-paper-app disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Send size={15} />
+                <Send size={16} strokeWidth={1.5} />
                 {sending ? sendingLabel : submitLabel}
-              </motion.button>
+              </Button>
             </>
           )}
         </div>
 
-        {error && (
-          <p role="alert" className="mt-4 font-ui text-sm text-accent">
-            {error}
-          </p>
-        )}
+        {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
       </PaperTexture>
     </div>
   )
