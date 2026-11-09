@@ -43,3 +43,13 @@ particular shape yet.
   device only. Syncing one would mean a table, an RLS policy, repository
   methods and mock parity, and unsent words living on a server.
 - **Letters-exchanged counter** — a quiet running total on Settings.
+- **Delete account from Settings** — there is no control for it, and no
+  repository method either; today an account can only be removed from the
+  Supabase dashboard. The `profiles` before-delete trigger already preserves
+  the other person's letters, so the work is a `security definer` function, a
+  repository method with mock parity, and a destructive confirm in Settings.
+  Raised by the 2026-11-09 unslop pass.
+- **Invite link in Settings** — `InviteLink` lives only on the unlinked empty
+  inbox. That covers every unbonded case today (the conversation is scoped to
+  the open bond, so an unbonded inbox is always empty), so this is about
+  findability, not reachability. Raised by the same pass.

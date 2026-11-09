@@ -5,6 +5,9 @@ import { useAuth } from '../auth/useAuth'
 import { useBonds } from '../hooks/useBonds'
 import { profileRepository } from '../data'
 import { isSupabaseConfigured } from '../data/supabaseClient'
+import { Button } from '../components/Button'
+import { ErrorNote } from '../components/ErrorNote'
+import { fieldStyles, labelStyles } from '../components/styles'
 
 export default function Settings() {
   const { userId, profile, partnerName, signOut, refreshProfile } = useAuth()
@@ -27,7 +30,7 @@ export default function Settings() {
       return
     }
     await refreshProfile()
-    setNotice('Saved.')
+    setNotice('Saved')
   }
 
   async function endBond() {
@@ -41,53 +44,57 @@ export default function Settings() {
     navigate('/', { replace: true })
   }
 
+  // Section headings are read-weight ink: these are places you act, and
+  // muted 12px tracked labels made them look like footnotes.
+  const sectionHeading = 'font-ui text-sm font-medium text-ink-ui'
+
   return (
-    <div className="mx-auto max-w-[480px] pt-4">
-      <PaperTexture className="p-8 sm:p-10">
-        <h1 className="font-hand text-4xl text-ink-ui">You</h1>
+    <div className="pt-4">
+      <PaperTexture className="p-6 sm:p-12">
+        <h1 className="font-hand text-3xl text-ink-ui">You</h1>
 
-        <label htmlFor="name" className="mt-8 block font-ui text-xs text-ink-muted">
-          The name signed at the bottom of your letters
-        </label>
-        <input
-          id="name"
-          type="text"
-          value={name}
-          onChange={(event) => {
-            setName(event.target.value)
-            setNotice(null)
-          }}
-          className="mt-1 w-full rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-sm text-ink-ui focus:border-accent focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={() => void saveName()}
-          disabled={saving || name.trim().length === 0 || name === profile?.fullName}
-          className="mt-3 rounded-full bg-accent px-5 py-2.5 font-ui text-sm font-medium text-paper-app disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {saving ? 'One moment…' : 'Save'}
-        </button>
-        {notice !== null && (
-          <p className="mt-3 font-ui text-xs text-ink-muted">{notice}</p>
-        )}
+        <section className="mt-8">
+          <label htmlFor="name" className={labelStyles}>
+            Your name
+          </label>
+          <p className="mt-1 font-ui text-xs text-ink-muted">Signed at the bottom of your letters</p>
+          <input
+            id="name"
+            type="text"
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value)
+              setNotice(null)
+            }}
+            className={`mt-2 ${fieldStyles}`}
+          />
+          <div className="mt-4 flex items-center gap-4">
+            <Button
+              variant="primary"
+              onClick={() => void saveName()}
+              disabled={saving || name.trim().length === 0 || name === profile?.fullName}
+            >
+              {saving ? 'One moment…' : 'Save'}
+            </Button>
+            {notice !== null && (
+              <p role="status" className="font-ui text-xs text-ink-muted">
+                {notice}
+              </p>
+            )}
+          </div>
+        </section>
 
-        <div className="mt-10 border-t border-paper-edge pt-6">
-          <h2 className="font-ui text-xs tracking-wide text-ink-muted">Your bond</h2>
+        <section className="mt-10 border-t border-paper-edge pt-8">
+          <h2 className={sectionHeading}>Your bond</h2>
           {loading ? (
             <p className="mt-2 font-ui text-sm text-ink-muted">One moment…</p>
           ) : bondError !== null ? (
-            <p role="alert" className="mt-2 font-ui text-sm text-accent">
-              {bondError}
-            </p>
+            <ErrorNote className="mt-2">{bondError}</ErrorNote>
           ) : current === null ? (
-            <p className="mt-2 font-letter text-ink-letter">
-              You are not connected to anyone.
-            </p>
+            <p className="mt-2 font-letter text-ink-letter">You are not connected to anyone.</p>
           ) : (
             <>
-              <p className="mt-2 font-letter text-ink-letter">
-                You and {partnerName || 'them'}.
-              </p>
+              <p className="mt-2 font-letter text-ink-letter">You and {partnerName || 'them'}.</p>
               {confirming ? (
                 <div className="mt-4">
                   <p className="font-letter text-ink-letter">
@@ -95,55 +102,42 @@ export default function Settings() {
                     to Past chapters. Both of you can bond with someone else afterwards.
                     This cannot be undone.
                   </p>
-                  <div className="mt-4 flex items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => void endBond()}
-                      className="rounded-full bg-accent px-5 py-2.5 font-ui text-sm font-medium text-paper-app"
-                    >
+                  {/*
+                    The irreversible button is full ink, never accent: accent is
+                    Save, and End this bond must not look like Save.
+                  */}
+                  <div className="mt-4 flex flex-wrap items-center gap-x-6">
+                    <Button variant="destructive" onClick={() => void endBond()}>
                       End this bond
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      variant="quiet"
                       onClick={() => {
                         setConfirming(false)
                         setError(null)
                       }}
-                      className="font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
                     >
                       Keep it
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirming(true)}
-                  className="mt-4 font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
-                >
+                <Button variant="quiet" onClick={() => setConfirming(true)} className="mt-2">
                   End this bond
-                </button>
+                </Button>
               )}
             </>
           )}
-        </div>
+        </section>
 
-        {error !== null && (
-          <p role="alert" className="mt-6 font-ui text-sm text-accent">
-            {error}
-          </p>
-        )}
+        {error !== null && <ErrorNote className="mt-6">{error}</ErrorNote>}
 
         {isSupabaseConfigured() && (
-          <div className="mt-10 border-t border-paper-edge pt-6">
-            <button
-              type="button"
-              onClick={() => void signOut()}
-              className="font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
-            >
+          <section className="mt-10 border-t border-paper-edge pt-6">
+            <Button variant="quiet" onClick={() => void signOut()}>
               Sign out
-            </button>
-          </div>
+            </Button>
+          </section>
         )}
       </PaperTexture>
     </div>
