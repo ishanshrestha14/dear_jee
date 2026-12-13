@@ -40,6 +40,7 @@ const PREVIEW_VALUES: TemplateValues = {
 }
 
 const PAGE = 1000
+const TIME_BUDGET_MS = 110_000
 
 type Row = Record<string, unknown>
 type Env = Record<(typeof REQUIRED_ENV)[number], string>
@@ -53,6 +54,11 @@ function json(body: unknown, status = 200): Response {
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
+}
+
+/** For email_log.error: no addresses, bounded length. */
+function safeError(msg: string): string {
+  return msg.replace(/[^\s<>"',;:()]+@[^\s<>"',;:()]+/g, '[redacted]').slice(0, 500)
 }
 
 /** Constant-time string compare; hashes first so lengths do not leak. */
@@ -156,12 +162,12 @@ async function setStatus(
 ): Promise<void> {
   const { error: err } = await db
     .from('email_log')
-    .update({ status, error, sent_at: sentAt })
+    .update({ status, error: error === null ? null : safeError(error), sent_at: sentAt })
     .eq('recipient_id', e.recipientId)
     .eq('bond_id', e.bondId)
     .eq('template_id', e.templateId)
     .eq('occurrence', e.occurrence)
-  if (err) console.error('log update failed', e.recipientId, e.templateId, err.message)
+  if (err) console.error('log update failed', e.recipientId, e.templateId, safeError(err.message))
 }
 
 type Filled = Extract<ReturnType<typeof fillTemplate>, { ok: true }>
@@ -230,6 +236,8 @@ async function preview(
 }
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  const startedAt = Date.now()
+  if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405)
   // 1. Auth, then configuration. Nothing falls back to a default.
   const given = req.headers.get('x-cron-secret') ?? ''
   const expectedSecret = Deno.env.get('CRON_SECRET') ?? ''
@@ -247,6 +255,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: env.EMAIL_TIMEZONE })
+  } catch {
+    return json({ error: 'EMAIL_TIMEZONE is not a valid time zone' }, 500)
+  }
+
+  try {
     const url = new URL(req.url)
     // 2. Service-role client.
     const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
@@ -256,33 +270,41 @@ Deno.serve(async (req: Request): Promise<Response> => {
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,
+      pool: true,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 10000,
       auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD },
     })
     const from = `"Dear Jee" <${env.GMAIL_USER}>`
     const appUrl = env.APP_URL.replace(/\/+$/, '')
 
     const previewTo = url.searchParams.get('preview_to')
+    const dryRun = url.searchParams.get('dry_run') === '1'
+    if (previewTo !== null && (dryRun || previewTo.trim() === '')) {
+      return json({ error: 'preview_to cannot be empty or combined with dry_run' }, 400)
+    }
     if (previewTo !== null) {
       return await preview(db, transport, from, appUrl, previewTo, url.searchParams.get('template'))
     }
 
     // 3. Load.
     const bondRows = await selectAll((a, b) =>
-      db.from('bonds').select('*').not('ended_at', 'is', null).range(a, b),
+      db.from('bonds').select('*').not('ended_at', 'is', null).order('id').range(a, b),
     )
     const endedBonds = bondRows.map(toBond)
     const currentlyBonded = new Set(
       (
-        await selectAll((a, b) => db.from('profiles').select('id').not('partner_id', 'is', null).range(a, b))
+        await selectAll((a, b) => db.from('profiles').select('id').not('partner_id', 'is', null).order('id').range(a, b))
       ).map((r) => str(r.id)),
     )
     const optedOut = new Set(
-      (await selectAll((a, b) => db.from('email_opt_outs').select('profile_id').range(a, b))).map((r) =>
+      (await selectAll((a, b) => db.from('email_opt_outs').select('profile_id').order('profile_id').range(a, b))).map((r) =>
         str(r.profile_id),
       ),
     )
     const templates = (
-      await selectAll((a, b) => db.from('email_templates').select('*').eq('campaign', 'bond_ended').range(a, b))
+      await selectAll((a, b) => db.from('email_templates').select('*').eq('campaign', 'bond_ended').order('id').range(a, b))
     ).map(toTemplate)
     const templateIds = templates.map((t) => t.id)
     const log =
@@ -290,7 +312,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         ? []
         : (
             await selectAll((a, b) =>
-              db.from('email_log').select('*').in('template_id', templateIds).range(a, b),
+              db.from('email_log').select('*').in('template_id', templateIds).order('id').range(a, b),
             )
           ).map(toLog)
 
@@ -309,7 +331,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       now,
     })
 
-    if (url.searchParams.get('dry_run') === '1') {
+    if (dryRun) {
       return json({ today, send: plan.send, skip: plan.skip })
     }
 
@@ -317,6 +339,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     let skipped = 0
     let sent = 0
     let failed = 0
+    let deferred = 0
     if (plan.skip.length > 0) {
       const { error } = await db
         .from('email_log')
@@ -324,8 +347,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
           plan.skip.map((e) => logRow(e, 'skipped')),
           { onConflict: 'recipient_id,bond_id,template_id,occurrence', ignoreDuplicates: true },
         )
-      if (error) console.error('skip log failed', error.message)
+      if (error) console.error('skip log failed', safeError(error.message))
       else skipped += plan.skip.length
+      // A leftover 'failed' row would be retried after the later step; supersede it.
+      for (const e of plan.skip) {
+        const { error: supErr } = await db
+          .from('email_log')
+          .update({ status: 'skipped', error: 'superseded by a later step' })
+          .eq('recipient_id', e.recipientId)
+          .eq('bond_id', e.bondId)
+          .eq('template_id', e.templateId)
+          .eq('occurrence', e.occurrence)
+          .eq('status', 'failed')
+        if (supErr) console.error('supersede failed', e.recipientId, e.templateId, safeError(supErr.message))
+      }
     }
 
     // 6. Send, one at a time.
@@ -335,6 +370,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     )
     const templateById = new Map(templates.map((t) => [t.id, t]))
     for (const e of plan.send) {
+      if (Date.now() - startedAt > TIME_BUDGET_MS) {
+        deferred++
+        continue
+      }
       try {
         const { data: claimed, error: claimErr } = await db.rpc('claim_email', {
           p_recipient: e.recipientId,
@@ -360,7 +399,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
         const { data: me, error: meErr } = await db
           .from('profiles')
-          .select('full_name')
+          .select('full_name, partner_id')
           .eq('id', e.recipientId)
           .maybeSingle()
         if (meErr) throw new Error(`recipient profile: ${meErr.message}`)
@@ -368,13 +407,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
         const { data: other, error: otherErr } = await db
           .from('profiles')
-          .select('invite_code')
+          .select('invite_code, partner_id')
           .eq('id', e.otherId)
           .maybeSingle()
         if (otherErr) throw new Error(`other profile: ${otherErr.message}`)
         if (other === null) throw new Error('other profile not found')
         const inviteCode = strOrNull(other.invite_code)
         if (inviteCode === null || inviteCode === '') throw new Error('other profile has no invite code')
+
+        const { data: optOut, error: optErr } = await db
+          .from('email_opt_outs')
+          .select('profile_id')
+          .eq('profile_id', e.recipientId)
+          .maybeSingle()
+        if (optErr) throw new Error(`opt-out check: ${optErr.message}`)
+        const stale =
+          optOut !== null
+            ? 'recipient opted out'
+            : me.partner_id !== null || other.partner_id !== null
+              ? 'bonded again'
+              : null
+        if (stale !== null) {
+          skipped++
+          await setStatus(db, e, 'skipped', stale)
+          continue
+        }
 
         const letters = (
           await selectAll((a, b) =>
@@ -384,6 +441,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
                 'sender_id, receiver_id, message, created_at, scheduled_for, sender_deleted_at, receiver_deleted_at',
               )
               .eq('bond_id', e.bondId)
+              .order('id')
               .range(a, b),
           )
         ).map(toLetter)
@@ -428,7 +486,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    return json({ today, sent, skipped, failed })
+    return json({ today, sent, skipped, failed, deferred })
   } catch (err) {
     console.error('run failed', errMessage(err))
     return json({ error: errMessage(err) }, 500)
