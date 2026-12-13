@@ -790,6 +790,41 @@ apply. That is the first time that has been true in this project.
 
 ---
 
+## Phase 14 — Come-back emails *(complete, SQL unexecuted, functions undeployed)*
+
+When a bond ends and neither person bonds again, a daily job emails each of
+them a short, keepsake-voiced nudge: days 1, 3 and 7 after the bond ended,
+plus 25 December and 1 January. The spec is
+`docs/superpowers/specs/2026-12-14-come-back-emails-design.md`; the steps to go
+live are in `DEPLOY.md`.
+
+- **The first server-side code in the repo.** Two Supabase Edge Functions
+  (`send-come-back-emails`, `email-unsubscribe`) in `supabase/functions/`,
+  scheduled by `pg_cron` through `supabase/email-cron.sql`, sending over Gmail
+  SMTP. Authorization is still the database: the three new tables
+  (`email_templates`, `email_log`, `email_opt_outs`) have RLS on and no
+  policies, so only the service role touches them.
+- **A pure module, tested.** The decisions (who is due, which template, what
+  to skip) live in `supabase/functions/_shared/comeBack/`, free of Deno and
+  Supabase, so Vitest and `tsc` both cover it. The function files are thin
+  I/O around it.
+- **Rules added in review.** One email per recipient per day, across runs, not
+  only within one. A failed earlier step is superseded (marked skipped) once a
+  later step is sent, so nobody gets a burst. A 110 s time budget per run,
+  leaving the rest for tomorrow. A pre-send recheck of opt-out and re-bonding.
+  `claim_email` is revoked from `anon` and `authenticated`, not only `public`.
+- **Deviation: the signature is text.** The spec called for a "Dear Jee"
+  signature image in Caveat; it is set as text instead.
+- **Occasion threshold.** An occasion email (25 Dec, 1 Jan) is only sent once
+  the minimum enabled step offset has elapsed since the bond ended (or the
+  launch date), so a bond that ended yesterday is not greeted with Christmas.
+- **Unsubscribe.** `/unsubscribe` is a page that POSTs to `email-unsubscribe`;
+  a GET never unsubscribes, since mail scanners prefetch links. The tokens are
+  HMAC-signed, and the emails carry `List-Unsubscribe` one-click headers.
+- **Not executed, not deployed.** The SQL has not been run against any
+  Postgres, and neither function is deployed. The owner has not yet checked
+  the `/unsubscribe` page visually or seen the email in a real inbox.
+
 ## Unslop pass — design polish *(complete, no SQL)*
 
 A UI-only pass against `UNSLOP.md`. The audit, the direction and every

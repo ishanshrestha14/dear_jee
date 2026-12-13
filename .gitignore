@@ -13,3 +13,6 @@ dist/
 
 # Brainstorming companion mockups
 .superpowers/
+
+# Supabase CLI scratch
+supabase/.temp/

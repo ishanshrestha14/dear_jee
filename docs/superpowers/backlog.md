@@ -39,6 +39,9 @@ particular shape yet.
   open; no proactive nudge (push or email) when a letter arrives. Would be
   the first server-side code this project owns (an Edge Function or a
   database webhook), which is why it has stayed unordered.
+  *Update:* the come-back emails (Phase 14) put an Edge Function, its secrets
+  and the Gmail SMTP plumbing in place, so that blocker is gone. What remains
+  is the trigger (a database webhook or a poll on delivery) and the copy.
 - **Cross-device drafts** — Phase 12 keeps an unfinished letter on the
   device only. Syncing one would mean a table, an RLS policy, repository
   methods and mock parity, and unsent words living on a server.
