@@ -47,11 +47,16 @@ export function selectDue(input: DueInput): DuePlan {
 
   // 2. Done: sent / skipped / in-flight sending. Failed and stale sending are not.
   const done = new Set<string>()
+  // 7. Anti-goal "nobody gets two emails in one day": a recipient already emailed
+  // today (sent, or sending and not stale) is dropped, so a re-run never sends the
+  // candidate that lost rule 6 earlier today. Skipped and failed rows do not count.
+  const emailedToday = new Set<string>()
   for (const e of input.log) {
-    const live =
-      e.status === 'sent' ||
-      e.status === 'skipped' ||
-      (e.status === 'sending' && nowMs - new Date(e.createdAt).getTime() <= HOUR_MS)
+    const inFlight = e.status === 'sending' && nowMs - new Date(e.createdAt).getTime() <= HOUR_MS
+    if ((e.status === 'sent' || inFlight) && localDate(e.createdAt, timeZone) === today) {
+      emailedToday.add(e.recipientId)
+    }
+    const live = e.status === 'sent' || e.status === 'skipped' || inFlight
     if (live) done.add(`${e.recipientId}|${e.bondId}|${e.templateId}|${e.occurrence}`)
   }
   const isDone = (recipientId: string, bondId: string, templateId: string, occurrence: number) =>
@@ -89,7 +94,7 @@ export function selectDue(input: DueInput): DuePlan {
       [lowerId, upperId],
       [upperId, lowerId],
     ]) {
-      if (optedOut.has(recipientId)) continue
+      if (optedOut.has(recipientId) || emailedToday.has(recipientId)) continue
       const make = (templateId: string, occurrence: number): DueEmail => ({
         recipientId,
         otherId,

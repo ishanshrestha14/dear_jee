@@ -268,4 +268,48 @@ describe('selectDue', () => {
     // a's old-bond steps are untouched; only b (whose old bond won) gets a catch-up skip
     expect(shape(r.skip)).toEqual([{ recipientId: 'b', templateId: 'step-1', occurrence: 0 }])
   })
+  it('re-run on the same day after the winner was logged sends nothing', () => {
+    // Christmas beat a deferred step 1; once christmas is logged, step 1 must wait for tomorrow.
+    const endedBonds = [bond('b1', 'a', 'x', '2026-12-24T06:00:00Z')]
+    const today = '2026-12-25'
+    const now = '2026-12-25T08:00:00Z'
+    const first = selectDue(input({ endedBonds, today, now }))
+    expect(shape(first.send).map((e) => e.templateId)).toEqual(['christmas', 'christmas'])
+    const logged = ['a', 'x'].map((r) => log(r, 'b1', 'christmas', 'sent', '2026-12-25T05:00:00Z', 2026))
+    expect(selectDue(input({ endedBonds, log: logged, today, now }))).toEqual({ send: [], skip: [] })
+
+    // Two bonds: a was already emailed today by the winning bond, so the loser stays untouched.
+    const two = [
+      bond('old', 'a', 'b', '2026-02-25T06:00:00Z'),
+      bond('new', 'a', 'c', '2026-03-01T06:00:00Z'),
+    ]
+    const loggedA = [log('a', 'new', 'step-1', 'sent', '2026-03-02T05:00:00Z')]
+    const r = selectDue(input({ endedBonds: two, log: loggedA, today: '2026-03-02', now: '2026-03-02T08:00:00Z' }))
+    expect(shape(r.send).map((e) => e.recipientId)).toEqual(['b', 'c'])
+  })
+
+  it('a failed send earlier today does not block a retry today', () => {
+    const endedBonds = [bond('b1', 'a', 'b', ENDED)]
+    const logged = [log('a', 'b1', 'step-1', 'failed', '2026-03-02T05:00:00Z')]
+    const r = selectDue(input({ endedBonds, log: logged, today: '2026-03-02', now: '2026-03-02T08:00:00Z' }))
+    expect(shape(r.send).map((e) => e.recipientId)).toEqual(['a', 'b'])
+  })
+
+  it('an email sent yesterday does not block today', () => {
+    const endedBonds = [bond('b1', 'a', 'b', ENDED)]
+    const logged = [log('a', 'b1', 'step-1', 'sent', '2026-03-02T05:00:00Z')]
+    const r = selectDue(input({ endedBonds, log: logged, today: '2026-03-04', now: '2026-03-04T08:00:00Z' }))
+    expect(shape(r.send)).toEqual([
+      { recipientId: 'a', templateId: 'step-3', occurrence: 0 },
+      { recipientId: 'b', templateId: 'step-3', occurrence: 0 },
+    ])
+  })
+
+  it('a re-bonded pair that ended again on 25 December gets no Christmas from the older bond', () => {
+    const endedBonds = [
+      bond('june', 'a', 'b', '2026-06-01T06:00:00Z'),
+      bond('dec', 'b', 'a', '2026-12-25T06:00:00Z'),
+    ]
+    expect(selectDue(input({ endedBonds, today: '2026-12-25' }))).toEqual({ send: [], skip: [] })
+  })
 })
