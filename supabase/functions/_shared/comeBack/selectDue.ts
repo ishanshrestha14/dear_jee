@@ -1,0 +1,146 @@
+import { addDays, localDate } from './dates.ts'
+import type { DueEmail, EmailTemplate, EndedBond, LogEntry } from './types.ts'
+
+export interface DueInput {
+  endedBonds: EndedBond[]
+  currentlyBonded: ReadonlySet<string> // profile ids with an open bond
+  optedOut: ReadonlySet<string>
+  templates: EmailTemplate[] // all rows; disabled ones are ignored here
+  log: LogEntry[]
+  launchDate: string // YYYY-MM-DD
+  timeZone: string
+  today: string // YYYY-MM-DD in timeZone
+  now: string // ISO, for stale 'sending' rows
+}
+
+export interface DuePlan {
+  send: DueEmail[]
+  skip: DueEmail[]
+}
+
+const HOUR_MS = 60 * 60 * 1000
+
+interface Candidate {
+  email: DueEmail
+  isOccasion: boolean
+  endedAt: string
+  skips: DueEmail[]
+}
+
+function byRecipientThenTemplate(a: DueEmail, b: DueEmail): number {
+  if (a.recipientId !== b.recipientId) return a.recipientId < b.recipientId ? -1 : 1
+  if (a.templateId !== b.templateId) return a.templateId < b.templateId ? -1 : 1
+  return 0
+}
+
+/** Candidate `a` is preferred over `b`: occasion, then latest endedAt, then templateId. */
+function prefer(a: Candidate, b: Candidate): boolean {
+  if (a.isOccasion !== b.isOccasion) return a.isOccasion
+  if (a.endedAt !== b.endedAt) return a.endedAt > b.endedAt
+  return a.email.templateId < b.email.templateId
+}
+
+export function selectDue(input: DueInput): DuePlan {
+  const { currentlyBonded, optedOut, today, launchDate, timeZone } = input
+  const nowMs = new Date(input.now).getTime()
+  const year = Number(today.slice(0, 4))
+
+  // 2. Done: sent / skipped / in-flight sending. Failed and stale sending are not.
+  const done = new Set<string>()
+  for (const e of input.log) {
+    const live =
+      e.status === 'sent' ||
+      e.status === 'skipped' ||
+      (e.status === 'sending' && nowMs - new Date(e.createdAt).getTime() <= HOUR_MS)
+    if (live) done.add(`${e.recipientId}|${e.bondId}|${e.templateId}|${e.occurrence}`)
+  }
+  const isDone = (recipientId: string, bondId: string, templateId: string, occurrence: number) =>
+    done.has(`${recipientId}|${bondId}|${templateId}|${occurrence}`)
+
+  const enabled = input.templates.filter((t) => t.enabled)
+  const steps = enabled.filter((t) => t.kind === 'sequence' && t.sendAfterDays !== null)
+  const minStepDays = steps.length === 0 ? 0 : Math.min(...steps.map((t) => t.sendAfterDays ?? 0))
+  const todayMonth = Number(today.slice(5, 7))
+  const todayDay = Number(today.slice(8, 10))
+  const occasions = enabled.filter(
+    (t) => t.kind === 'occasion' && t.occasionMonth === todayMonth && t.occasionDay === todayDay,
+  )
+
+  // 1. Most recent bond per unordered pair.
+  const latest = new Map<string, { bond: EndedBond; lowerId: string; upperId: string }>()
+  for (const bond of input.endedBonds) {
+    if (bond.lowerId === null || bond.upperId === null) continue
+    const key = [bond.lowerId, bond.upperId].sort().join('|')
+    const existing = latest.get(key)
+    if (existing === undefined || bond.endedAt > existing.bond.endedAt) {
+      latest.set(key, { bond, lowerId: bond.lowerId, upperId: bond.upperId })
+    }
+  }
+
+  const chosen = new Map<string, Candidate>()
+  for (const { bond, lowerId, upperId } of latest.values()) {
+    if (currentlyBonded.has(lowerId) || currentlyBonded.has(upperId)) continue
+
+    // 3. Sequence start.
+    const ended = localDate(bond.endedAt, timeZone)
+    const start = ended > launchDate ? ended : launchDate
+
+    for (const [recipientId, otherId] of [
+      [lowerId, upperId],
+      [upperId, lowerId],
+    ]) {
+      if (optedOut.has(recipientId)) continue
+      const make = (templateId: string, occurrence: number): DueEmail => ({
+        recipientId,
+        otherId,
+        bondId: bond.id,
+        templateId,
+        occurrence,
+      })
+      const candidates: Candidate[] = []
+
+      // 4. Sequence: the furthest-along overdue step wins, earlier ones are skipped.
+      const overdue = steps
+        .filter(
+          (t) =>
+            today >= addDays(start, t.sendAfterDays ?? 0) && !isDone(recipientId, bond.id, t.id, 0),
+        )
+        .sort((a, b) => (b.sendAfterDays ?? 0) - (a.sendAfterDays ?? 0))
+      if (overdue.length > 0) {
+        candidates.push({
+          email: make(overdue[0].id, 0),
+          isOccasion: false,
+          endedAt: bond.endedAt,
+          skips: overdue.slice(1).map((t) => make(t.id, 0)),
+        })
+      }
+
+      // 5. Occasion.
+      if (today >= addDays(start, minStepDays)) {
+        for (const t of occasions) {
+          if (isDone(recipientId, bond.id, t.id, year)) continue
+          candidates.push({
+            email: make(t.id, year),
+            isOccasion: true,
+            endedAt: bond.endedAt,
+            skips: [],
+          })
+        }
+      }
+
+      // 6. One per recipient.
+      for (const c of candidates) {
+        const current = chosen.get(recipientId)
+        if (current === undefined || prefer(c, current)) chosen.set(recipientId, c)
+      }
+    }
+  }
+
+  const send: DueEmail[] = []
+  const skip: DueEmail[] = []
+  for (const c of chosen.values()) {
+    send.push(c.email)
+    skip.push(...c.skips)
+  }
+  return { send: send.sort(byRecipientThenTemplate), skip: skip.sort(byRecipientThenTemplate) }
+}
