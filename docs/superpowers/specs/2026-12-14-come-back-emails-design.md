@@ -20,7 +20,7 @@ and it must be safe to leave running unattended.
 
 - Automatic: nobody presses anything. A daily job decides who is due an email
   and sends it.
-- A three-step sequence after a bond ends: days 3, 7 and 14.
+- A three-step sequence after a bond ends: days 1, 3 and 7 (changed from 3, 7, 14 at plan review).
 - Occasion emails on 25 December and 1 January, **every year, with no end
   date**, until a stop condition below is met.
 - The owner controls the words without redeploying, by editing rows in the
@@ -63,7 +63,7 @@ and it must be safe to leave running unattended.
 | Who decides who is due | A pure TypeScript function, tested with Vitest (approach 1 of 3) |
 | Copy | Rows in a table, edited in the Supabase dashboard |
 | Layout | Fixed in code, React Email, "keepsake card" |
-| Sequence | 3 steps: days 3, 7, 14 |
+| Sequence | 3 steps: days 1, 3, 7 |
 | Occasions | 25 Dec and 1 Jan, every year, forever |
 | Quoting a letter | Opt-in: a `{{first_line}}` placeholder that a template may use |
 | Future email types | Possible later; tables carry a `campaign` column now, nothing else |
@@ -161,8 +161,10 @@ Deletions don't change the count; it's the chapter's history, not what each
 person still keeps.
 
 **An unknown placeholder, or one with no value (e.g. `{{first_line}}` in a
-chapter with no letters), fails that email.** It is logged as failed and not
-sent. That is the anti-goal above made concrete.
+chapter with no letters), fails that email, and it is never sent.** That is the
+anti-goal above made concrete. An unknown placeholder is the owner's typo, so
+it is logged `failed` and retried once the row is fixed. A missing value is a
+fact about that chapter, so it is logged `skipped` and never retried.
 
 **`{{first_line}}` must skip any letter the recipient has deleted from their
 side** (`receiver_deleted_at` / `sender_deleted_at`, whichever is theirs).
@@ -214,8 +216,11 @@ Rules, each of which gets tests:
    (logged, never sent). Nobody gets a burst.
 3. **Occasion.** Due only on its exact date, at most once per year per pair.
    A missed day means that year's occasion is skipped. An occasion counts only
-   for bonds that ended **before** that date, so a bond ending on Christmas Eve
-   gets the sequence, not a Christmas email the next morning.
+   once `today >= sequence_start + the smallest enabled step offset` (1 day
+   with the seeded rows), so a bond ending on Christmas Day gets no Christmas
+   email that year. With a 1-day first step, a bond ending on Christmas Eve
+   does get one the next morning; the owner accepted that when choosing 1/3/7.
+   Raising step 1's offset in the dashboard widens the gap.
 4. **One email per recipient per day, across all pairs.** If several are due:
    occasion beats sequence, the most recently ended bond beats older ones, and
    whatever loses is **deferred** to a later run, not dropped, except a losing
