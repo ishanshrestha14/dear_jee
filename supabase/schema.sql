@@ -883,3 +883,190 @@ drop trigger if exists letters_set_bond on letters;
 create trigger letters_set_bond
   before insert on letters
   for each row execute function set_letter_bond();
+
+
+-- ===========================================================================
+-- Come-back emails
+--
+-- When a bond ends, a daily job emails each person a short, warm nudge, plus
+-- one on Christmas and New Year's Day every year. The job is the
+-- send-come-back-emails Edge Function; this section is the data it runs on.
+-- The three tables are touched ONLY by the service role: policies.sql enables
+-- row level security on them and creates no policy, so the client can neither
+-- read nor write them.
+-- ===========================================================================
+
+-- pg_cron and pg_net schedule the daily call. The schedule itself lives in
+-- email-cron.sql, not here, because it needs Vault secrets that the owner
+-- fills in by hand first.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+-- The copy for each email. Editable in the Supabase dashboard; the owner's
+-- edits are never overwritten, because the seed rows below are inserted with
+-- `on conflict do nothing`.
+create table if not exists email_templates (
+  id              uuid primary key default gen_random_uuid(),
+  campaign        text        not null,
+  kind            text        not null,
+  send_after_days int,
+  occasion_month  int,
+  occasion_day    int,
+  subject         text        not null,
+  headline        text        not null,
+  -- Plain text; a blank line separates paragraphs. No HTML, so nothing typed
+  -- in the dashboard can break the layout or inject markup.
+  body            text        not null,
+  button_label    text        not null,
+  enabled         boolean     not null default true,
+  created_at      timestamptz not null default now()
+);
+
+-- One row per (recipient, bond, template, occurrence). occurrence is the year
+-- for occasion rows and 0 for sequence rows. The unique index below is what
+-- makes a second run on the same day, or a retry, unable to send twice.
+create table if not exists email_log (
+  id           uuid primary key default gen_random_uuid(),
+  recipient_id uuid        not null references profiles(id)        on delete cascade,
+  bond_id      uuid        not null references bonds(id)           on delete cascade,
+  template_id  uuid        not null references email_templates(id) on delete cascade,
+  occurrence   int         not null,
+  status       text        not null,
+  error        text,
+  created_at   timestamptz not null default now(),
+  sent_at      timestamptz
+);
+
+-- A row means "send this person nothing, ever, from any campaign". A separate
+-- table rather than a column on profiles, so profiles' policies, the Profile
+-- type and the mock are all untouched.
+create table if not exists email_opt_outs (
+  profile_id   uuid primary key references profiles(id) on delete cascade,
+  opted_out_at timestamptz not null default now()
+);
+
+-- kind decides which columns are meaningful, so the pairing is enforced here
+-- rather than trusted to whoever edits a row in the dashboard.
+alter table email_templates drop constraint if exists email_templates_kind_known;
+alter table email_templates add constraint email_templates_kind_known
+  check (kind in ('sequence', 'occasion'));
+
+-- The explicit `is not null` tests matter: a CHECK passes when it evaluates to
+-- NULL, so without them an occasion row with a null month would be accepted.
+-- An occasion's day must be real for its month. February allows the 29th so
+-- the date exists in leap years; selectDue decides what happens in the others.
+alter table email_templates drop constraint if exists email_templates_kind_fields;
+alter table email_templates add constraint email_templates_kind_fields
+  check (
+    (kind = 'sequence'
+      and send_after_days is not null and send_after_days >= 0
+      and occasion_month is null and occasion_day is null)
+    or
+    (kind = 'occasion'
+      and send_after_days is null
+      and occasion_month is not null and occasion_day is not null
+      and occasion_month between 1 and 12
+      and occasion_day >= 1
+      and occasion_day <= case
+            when occasion_month = 2 then 29
+            when occasion_month in (4, 6, 9, 11) then 30
+            else 31
+          end)
+  );
+
+-- 'sending' is the claim, 'skipped' is a fact about the chapter (a missing
+-- placeholder value) that is never retried.
+alter table email_log drop constraint if exists email_log_status_known;
+alter table email_log add constraint email_log_status_known
+  check (status in ('sending', 'sent', 'failed', 'skipped'));
+
+-- Partial unique indexes. Each template kind is unique on its own columns;
+-- a plain unique constraint would not work because the other kind's columns
+-- are null, and nulls never collide.
+create unique index if not exists email_templates_sequence_unique
+  on email_templates (campaign, send_after_days) where kind = 'sequence';
+create unique index if not exists email_templates_occasion_unique
+  on email_templates (campaign, occasion_month, occasion_day) where kind = 'occasion';
+create unique index if not exists email_log_once
+  on email_log (recipient_id, bond_id, template_id, occurrence);
+
+-- The claim in the send protocol. Inserting the email_log row as 'sending' is
+-- what stops two runs sending the same email; this makes the insert atomic and
+-- also covers retries. On conflict the existing row is taken over ONLY if it
+-- is 'failed', or 'sending' for more than an hour (the run that claimed it
+-- died). A 'sent' or 'skipped' row, or a fresh 'sending' one, is left alone.
+-- Returns true when THIS call holds the claim.
+--
+-- security definer so the Edge Function needs no table privileges beyond
+-- execute on this; execute is granted to service_role alone.
+create or replace function claim_email(
+  p_recipient  uuid,
+  p_bond       uuid,
+  p_template   uuid,
+  p_occurrence int
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  claimed boolean;
+begin
+  insert into email_log (recipient_id, bond_id, template_id, occurrence, status)
+  values (p_recipient, p_bond, p_template, p_occurrence, 'sending')
+  on conflict (recipient_id, bond_id, template_id, occurrence) do update
+    set status     = 'sending',
+        created_at = now(),
+        error      = null
+    where email_log.status = 'failed'
+       or (email_log.status = 'sending'
+           and email_log.created_at < now() - interval '1 hour')
+  returning true into claimed;
+
+  -- No row returned means the conflict row failed the WHERE: someone else
+  -- holds the claim, or the email is already done.
+  return coalesce(claimed, false);
+end;
+$$;
+
+revoke all on function claim_email(uuid, uuid, uuid, int) from public;
+grant execute on function claim_email(uuid, uuid, uuid, int) to service_role;
+
+-- First-draft copy, in the keepsake voice. `on conflict do nothing` so
+-- re-running this file never overwrites the owner's edits. A partial unique
+-- index needs its predicate repeated in the conflict target.
+insert into email_templates
+  (campaign, kind, send_after_days, subject, headline, body, button_label)
+values
+  ('bond_ended', 'sequence', 1,
+   '{{their_name}}''s letters are still here',
+   'We kept your letters warm.',
+   E'{{recipient_name}}, your chapter with {{their_name}} just closed. Nothing''s lost: all {{letter_count}} letters are right where you left them.\n\nIf you ever want to pick the pen back up, the next page is blank and waiting.',
+   'Start a new chapter'),
+  ('bond_ended', 'sequence', 3,
+   'The first thing you ever wrote',
+   'Remember how it started?',
+   E'On {{first_letter_date}}, your chapter with {{their_name}} began like this:\n\n{{first_line}}\n\n{{letter_count}} letters later, the story paused. It doesn''t have to end there.',
+   'Write the next one'),
+  ('bond_ended', 'sequence', 7,
+   'One more note, then we''ll be quiet',
+   'Still here, whenever you are.',
+   E'{{recipient_name}}, your {{chapter_length}} with {{their_name}} is kept safe in your past chapters, whatever you decide.\n\nThis is the last nudge for a while. If you''d like to begin again, one tap is all it takes.',
+   'Begin again')
+on conflict (campaign, send_after_days) where kind = 'sequence' do nothing;
+
+insert into email_templates
+  (campaign, kind, occasion_month, occasion_day, subject, headline, body, button_label)
+values
+  ('bond_ended', 'occasion', 12, 25,
+   'Merry Christmas from Dear Jee',
+   'A letter is a lovely gift.',
+   E'{{recipient_name}}, it''s Christmas, and {{their_name}} is one letter away.\n\nYou wrote each other {{letter_count}} letters. Maybe it''s the season for one more.',
+   'Write to {{their_name}}'),
+  ('bond_ended', 'occasion', 1, 1,
+   'A new year, a blank page',
+   'Happy New Year, {{recipient_name}}.',
+   E'Your chapter with {{their_name}} is still kept safe, all {{letter_count}} letters of it.\n\nIf there''s someone you''d like to write to this year, the pen''s right here.',
+   'Start the year with a letter')
+on conflict (campaign, occasion_month, occasion_day) where kind = 'occasion' do nothing;

@@ -116,3 +116,17 @@ revoke insert on letters from authenticated;
 -- changing later.
 grant insert (sender_id, receiver_id, message, salutation, body_font, scheduled_for)
   on letters to authenticated;
+
+
+-- Come-back emails. RLS ON and NO POLICIES is deliberate: with no policy,
+-- every non-bypassing role is denied everything. Only the service role (the
+-- Edge Functions) reads or writes these, and it bypasses RLS. The revokes
+-- remove Supabase's default table grants as a second layer, so a policy added
+-- by mistake later would still not open the tables to a client.
+alter table email_templates enable row level security;
+alter table email_log       enable row level security;
+alter table email_opt_outs  enable row level security;
+
+revoke all on email_templates from anon, authenticated;
+revoke all on email_log       from anon, authenticated;
+revoke all on email_opt_outs  from anon, authenticated;
