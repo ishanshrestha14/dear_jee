@@ -252,9 +252,10 @@ Under `supabase/functions/`. Shared code in `supabase/functions/_shared/`.
   - `?preview_to=<email>&template=<id>` sends one rendered template to that
     address using sample values, and logs nothing. This is how copy gets
     checked in a real inbox.
-- Headers on every email: `List-Unsubscribe` (the app's unsubscribe URL and
-  the one-click POST URL) and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`
-  (RFC 8058).
+- Headers on every email: `List-Unsubscribe` (the one-click POST URL only:
+  RFC 8058 wants a single URI, the POST target; the footer link in the body
+  still points to the app's unsubscribe page) and
+  `List-Unsubscribe-Post: List-Unsubscribe=One-Click`.
 
 ### `email-unsubscribe`
 

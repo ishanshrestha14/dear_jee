@@ -121,6 +121,12 @@ are rows in `email_templates` and can be edited in the Supabase Table Editor.
        supabase functions deploy send-come-back-emails --no-verify-jwt
        supabase functions deploy email-unsubscribe --no-verify-jwt
 
+   **Every redeploy of either function must pass `--no-verify-jwt`.** There
+   is no `supabase/config.toml` to remember it for you. Without the flag the
+   gateway demands a Supabase JWT: the daily cron call (which sends only
+   `x-cron-secret`) and every one-click or in-app unsubscribe are rejected
+   with 401, silently, and no emails go out.
+
    To type-check before deploying, `deno check` needs the function's config:
 
        deno check --config supabase/functions/send-come-back-emails/deno.json supabase/functions/send-come-back-emails/index.ts
@@ -160,15 +166,27 @@ are rows in `email_templates` and can be edited in the Supabase Table Editor.
    `send-come-back-emails` at `15 3 * * *` (03:15 UTC, 09:00 in Nepal).
    Re-running it replaces the job rather than adding a second.
 
-   `schema.sql` already enables `pg_cron` and `pg_net`. A
-   missing Vault secret does NOT fail loudly: the job runs and posts to a
-   null URL. After the first scheduled run, check
-   `select * from cron.job_run_details order by start_time desc limit 5;`.
+   Add the Vault secrets in the Vault section of the Supabase dashboard, or
+   in the SQL Editor:
+
+       select vault.create_secret('<url>', 'come_back_function_url');
+       select vault.create_secret('<secret>', 'cron_secret');
+
+   `schema.sql` already enables `pg_cron` and `pg_net`. With a missing Vault
+   secret the scheduled command fails, and `cron.job_run_details` shows a
+   failed run. After the first scheduled run, check
+   `select * from cron.job_run_details order by start_time desc limit 5;`
+   (did the SQL command run) and
+   `select id, status_code, timed_out, error_msg, created from net._http_response order by created desc limit 5;`
+   (what the function answered).
 
 7. **Where to look.**
    - `email_log`: one row per attempt; `status` (`sending`, `sent`, `failed`,
      `skipped`) and `error` (truncated, addresses redacted).
-   - `cron.job_run_details`: whether the job fired and what pg_net returned.
+   - `cron.job_run_details`: whether the scheduled SQL command ran (not what
+     the function answered).
+   - `net._http_response`: the HTTP response of the cron call, e.g.
+     `select id, status_code, timed_out, error_msg, created from net._http_response order by created desc limit 5;`
    - Supabase → Edge Functions → Logs for each function.
 
 8. **Undoing things.** To put someone back after an opt-out, delete their row
