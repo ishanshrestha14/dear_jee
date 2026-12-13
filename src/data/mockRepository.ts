@@ -3,6 +3,7 @@ import { validateBodyFont, validateLetter, validateSalutation, validateScheduled
 import type {
   Bond,
   BondRepository,
+  EmailRepository,
   Letter,
   LetterRepository,
   Profile,
@@ -182,6 +183,7 @@ export function createMockRepositories(options: MockOptions = {}): {
   letters: LetterRepository
   profiles: ProfileRepository
   bonds: BondRepository
+  email: EmailRepository
 } {
   const profiles = seedProfiles(options.unlinked ?? false)
   const letters = seedLetters()
@@ -619,5 +621,22 @@ export function createMockRepositories(options: MockOptions = {}): {
     },
   }
 
-  return { letters: letterRepository, profiles: profileRepository, bonds: bondRepository }
+  const emailRepository: EmailRepository = {
+    async unsubscribe(profileId, token) {
+      // Deliberate divergence: the real function verifies an HMAC of the
+      // profile id against UNSUBSCRIBE_SECRET. The mock has no secret, so it
+      // can only reject empty input.
+      if (profileId.trim() === '' || token.trim() === '') {
+        return fail("That link didn't work. It may have been copied incompletely.")
+      }
+      return ok(true as const)
+    },
+  }
+
+  return {
+    letters: letterRepository,
+    profiles: profileRepository,
+    bonds: bondRepository,
+    email: emailRepository,
+  }
 }

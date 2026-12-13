@@ -12,6 +12,7 @@ import NotFound from '../routes/NotFound'
 // modals — to read one letter once. The signed-in routes stay eager: those two
 // open the app and stay in it, so splitting them would buy nothing.
 const PublicLetter = lazy(() => import('../routes/PublicLetter'))
+const Unsubscribe = lazy(() => import('../routes/Unsubscribe'))
 
 // The app's bulk — and framer-motion with it — belongs behind the chrome. A
 // stranger opening a shared link should not download compose, archive and two
@@ -69,6 +70,21 @@ export default function App() {
                 }
               >
                 <PublicLetter />
+              </Suspense>
+            }
+          />
+          {/* Reached from an email link, signed out. Same rule as above. */}
+          <Route
+            path="/unsubscribe"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-screen items-center justify-center bg-paper-app">
+                    <p className="font-ui text-sm text-ink-muted">One moment…</p>
+                  </div>
+                }
+              >
+                <Unsubscribe />
               </Suspense>
             }
           />

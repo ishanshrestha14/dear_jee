@@ -17,6 +17,7 @@ const repositories = isSupabaseConfigured()
 export const letterRepository = repositories.letters
 export const profileRepository = repositories.profiles
 export const bondRepository = repositories.bonds
+export const emailRepository = repositories.email
 
 /** Which adapter is live. */
 export const usingSupabase = isSupabaseConfigured()
