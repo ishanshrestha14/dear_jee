@@ -260,13 +260,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json({ error: 'EMAIL_TIMEZONE is not a valid time zone' }, 500)
   }
 
+  let transport: nodemailer.Transporter | null = null
   try {
     const url = new URL(req.url)
     // 2. Service-role client.
     const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     })
-    const transport = nodemailer.createTransport({
+    transport = nodemailer.createTransport({
       host: 'smtp.gmail.com',
       port: 465,
       secure: true,
@@ -490,5 +491,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   } catch (err) {
     console.error('run failed', errMessage(err))
     return json({ error: errMessage(err) }, 500)
+  } finally {
+    // pool: true keeps sockets open; close on every path.
+    transport?.close()
   }
 })
