@@ -74,4 +74,11 @@ describe('fillTemplate', () => {
     const r = fillTemplate(tpl({ body: 'Said: {{first_line}}' }), { ...values, first_line: '<b>hi</b> {{x}}' })
     expect(r.ok && r.paragraphs).toEqual([{ kind: 'text', text: 'Said: <b>hi</b> {{x}}' }])
   })
+
+  it('an unclosed {{name or a stray }} in the template fails naming the field', () => {
+    const a = fillTemplate(tpl({ body: 'Hi {{recipient_name,' }), values)
+    expect(a).toEqual({ ok: false, reason: 'unknown_placeholder', detail: 'unclosed or stray braces in body' })
+    const b = fillTemplate(tpl({ subject: 'oops }}' }), values)
+    expect(b).toEqual({ ok: false, reason: 'unknown_placeholder', detail: 'unclosed or stray braces in subject' })
+  })
 })

@@ -40,7 +40,7 @@ const PREVIEW_VALUES: TemplateValues = {
 }
 
 const PAGE = 1000
-const TIME_BUDGET_MS = 110_000
+const TIME_BUDGET_MS = 90_000 // pg_net's timeout (email-cron.sql) is 150 s, comfortably above this
 
 type Row = Record<string, unknown>
 type Env = Record<(typeof REQUIRED_ENV)[number], string>
@@ -167,7 +167,15 @@ async function setStatus(
     .eq('bond_id', e.bondId)
     .eq('template_id', e.templateId)
     .eq('occurrence', e.occurrence)
-  if (err) console.error('log update failed', e.recipientId, e.templateId, safeError(err.message))
+  if (err) {
+    console.error('log update failed', e.recipientId, e.templateId, safeError(err.message))
+    if (status === 'sent') {
+      console.error(
+        'SENT BUT NOT RECORDED',
+        `recipient=${e.recipientId} bond=${e.bondId} template=${e.templateId} occurrence=${e.occurrence}`,
+      )
+    }
+  }
 }
 
 type Filled = Extract<ReturnType<typeof fillTemplate>, { ok: true }>
@@ -202,7 +210,8 @@ async function deliver(
     html,
     text,
     headers: {
-      'List-Unsubscribe': `<${links.unsubscribeUrl}>, <${links.oneClickUrl}>`,
+      // RFC 8058: exactly one URI, the one-click POST target.
+      'List-Unsubscribe': `<${links.oneClickUrl}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   })
@@ -350,7 +359,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         )
       if (error) console.error('skip log failed', safeError(error.message))
       else skipped += plan.skip.length
-      // A leftover 'failed' row would be retried after the later step; supersede it.
+      // A leftover 'failed' row, or a stale 'sending' one (a crashed run, over an
+      // hour old), would be retried after the later step; supersede both.
+      const staleBefore = new Date(Date.now() - 60 * 60 * 1000).toISOString()
       for (const e of plan.skip) {
         const { error: supErr } = await db
           .from('email_log')
@@ -359,7 +370,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('bond_id', e.bondId)
           .eq('template_id', e.templateId)
           .eq('occurrence', e.occurrence)
-          .eq('status', 'failed')
+          .or(`status.eq.failed,and(status.eq.sending,created_at.lt.${staleBefore})`)
         if (supErr) console.error('supersede failed', e.recipientId, e.templateId, safeError(supErr.message))
       }
     }

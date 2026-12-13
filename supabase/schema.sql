@@ -1037,12 +1037,15 @@ $$;
 revoke all on function claim_email(uuid, uuid, uuid, int) from public, anon, authenticated;
 grant execute on function claim_email(uuid, uuid, uuid, int) to service_role;
 
--- First-draft copy, in the keepsake voice. `on conflict do nothing` so
--- re-running this file never overwrites the owner's edits. A partial unique
--- index needs its predicate repeated in the conflict target.
+-- First-draft copy, in the keepsake voice. Seeded only while the campaign has
+-- no template of that kind at all: `on conflict do nothing` alone would
+-- re-insert a seeded step the owner moved to another day (or deleted) on the
+-- next re-run, since the original (campaign, send_after_days) slot is free
+-- again. A partial unique index needs its predicate repeated in the conflict
+-- target.
 insert into email_templates
   (campaign, kind, send_after_days, subject, headline, body, button_label)
-values
+select * from (values
   ('bond_ended', 'sequence', 1,
    '{{their_name}}''s letters are still here',
    'We kept your letters warm.',
@@ -1058,11 +1061,16 @@ values
    'Still here, whenever you are.',
    E'{{recipient_name}}, your {{chapter_length}} with {{their_name}} is kept safe in your past chapters, whatever you decide.\n\nThis is the last nudge for a while. If you''d like to begin again, one tap is all it takes.',
    'Begin again')
+) as seed (campaign, kind, send_after_days, subject, headline, body, button_label)
+where not exists (
+  select 1 from email_templates where campaign = 'bond_ended' and kind = 'sequence'
+)
 on conflict (campaign, send_after_days) where kind = 'sequence' do nothing;
 
+-- Same guard for the occasions (see above).
 insert into email_templates
   (campaign, kind, occasion_month, occasion_day, subject, headline, body, button_label)
-values
+select * from (values
   ('bond_ended', 'occasion', 12, 25,
    'Merry Christmas from Dear Jee',
    'A letter is a lovely gift.',
@@ -1073,4 +1081,8 @@ values
    'Happy New Year, {{recipient_name}}.',
    E'Your chapter with {{their_name}} is still kept safe, all {{letter_count}} letters of it.\n\nIf there''s someone you''d like to write to this year, the pen''s right here.',
    'Start the year with a letter')
+) as seed (campaign, kind, occasion_month, occasion_day, subject, headline, body, button_label)
+where not exists (
+  select 1 from email_templates where campaign = 'bond_ended' and kind = 'occasion'
+)
 on conflict (campaign, occasion_month, occasion_day) where kind = 'occasion' do nothing;

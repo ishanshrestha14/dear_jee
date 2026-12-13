@@ -12,7 +12,7 @@ function corsHeaders(): Record<string, string> {
     'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
     Vary: 'Origin',
   }
-  const appUrl = Deno.env.get('APP_URL') ?? ''
+  const appUrl = (Deno.env.get('APP_URL') ?? '').replace(/\/+$/, '')
   if (appUrl !== '') headers['Access-Control-Allow-Origin'] = appUrl
   return headers
 }

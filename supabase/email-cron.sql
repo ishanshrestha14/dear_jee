@@ -29,9 +29,11 @@ select cron.schedule(
                          where name = 'cron_secret')
     ),
     body    := '{}'::jsonb,
-    -- The function sends emails over SMTP one at a time; pg_net's default
-    -- timeout (about 5 s) would record most runs as timed out.
-    timeout_milliseconds := 60000
+    -- The function sends emails over SMTP one at a time and stops starting new
+    -- sends after its own 90 s budget; pg_net's default timeout (about 5 s)
+    -- would record most runs as timed out. 150 s leaves room past the budget
+    -- for the last send and the response.
+    timeout_milliseconds := 150000
   );
   $cmd$
 );

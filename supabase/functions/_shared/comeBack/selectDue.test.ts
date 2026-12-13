@@ -312,4 +312,29 @@ describe('selectDue', () => {
     ]
     expect(selectDue(input({ endedBonds, today: '2026-12-25' }))).toEqual({ send: [], skip: [] })
   })
+
+  it('a step added below an already-sent step is skipped, never sent', () => {
+    const endedBonds = [bond('b1', 'a', 'b', ENDED)]
+    const templates = [step('step-0', 2), step('step-3', 3), step('step-7', 7)]
+    const logged = [log('a', 'b1', 'step-3', 'sent'), log('b', 'b1', 'step-3', 'sent')]
+    const r = selectDue(input({ endedBonds, templates, log: logged, today: '2026-03-05' }))
+    expect(r.send).toEqual([])
+    expect(shape(r.skip)).toEqual([
+      { recipientId: 'a', templateId: 'step-0', occurrence: 0 },
+      { recipientId: 'b', templateId: 'step-0', occurrence: 0 },
+    ])
+  })
+
+  it('a stale sending earlier step is not sent after a later step was sent', () => {
+    const endedBonds = [bond('b1', 'a', 'b', ENDED)]
+    const logged = [
+      log('a', 'b1', 'step-1', 'sending', '2026-03-02T00:00:00Z'),
+      log('a', 'b1', 'step-3', 'sent', '2026-03-04T00:00:00Z'),
+    ]
+    const r = selectDue(input({ endedBonds, log: logged, today: '2026-03-05' }))
+    expect(shape(r.send).filter((e) => e.recipientId === 'a')).toEqual([])
+    expect(shape(r.skip).filter((e) => e.recipientId === 'a')).toEqual([
+      { recipientId: 'a', templateId: 'step-1', occurrence: 0 },
+    ])
+  })
 })

@@ -51,6 +51,16 @@ function firstUnknown(texts: string[]): Fail | null {
   return null
 }
 
+/** Template text with every well-formed token removed must hold no brace pair. */
+function firstStray(fields: Array<[string, string]>): Fail | null {
+  for (const [field, text] of fields) {
+    if (/\{\{|\}\}/.test(text.replace(TOKEN, ''))) {
+      return { ok: false, reason: 'unknown_placeholder', detail: `unclosed or stray braces in ${field}` }
+    }
+  }
+  return null
+}
+
 export function fillTemplate(t: EmailTemplate, v: TemplateValues): Filled {
   const rawParagraphs = t.body
     .split(/\n\s*\n/)
@@ -60,6 +70,14 @@ export function fillTemplate(t: EmailTemplate, v: TemplateValues): Filled {
   // A typo anywhere is the owner's to fix; report it before any missing value.
   const unknown = firstUnknown([t.subject, t.headline, t.buttonLabel, ...rawParagraphs])
   if (unknown !== null) return unknown
+  // An unclosed `{{name` or a stray `}}` would otherwise reach the email literally.
+  const stray = firstStray([
+    ['subject', t.subject],
+    ['headline', t.headline],
+    ['button label', t.buttonLabel],
+    ...rawParagraphs.map((p): [string, string] => ['body', p]),
+  ])
+  if (stray !== null) return stray
 
   const subject = fill(t.subject, v)
   if ('ok' in subject) return subject

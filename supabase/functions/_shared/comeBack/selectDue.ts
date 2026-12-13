@@ -64,6 +64,7 @@ export function selectDue(input: DueInput): DuePlan {
 
   const enabled = input.templates.filter((t) => t.enabled)
   const steps = enabled.filter((t) => t.kind === 'sequence' && t.sendAfterDays !== null)
+  const allSteps = input.templates.filter((t) => t.kind === 'sequence' && t.sendAfterDays !== null)
   const minStepDays = steps.length === 0 ? 0 : Math.min(...steps.map((t) => t.sendAfterDays ?? 0))
   const todayMonth = Number(today.slice(5, 7))
   const todayDay = Number(today.slice(8, 10))
@@ -83,6 +84,7 @@ export function selectDue(input: DueInput): DuePlan {
   }
 
   const chosen = new Map<string, Candidate>()
+  const orderSkips: DueEmail[] = []
   for (const { bond, lowerId, upperId } of latest.values()) {
     if (currentlyBonded.has(lowerId) || currentlyBonded.has(upperId)) continue
 
@@ -104,11 +106,27 @@ export function selectDue(input: DueInput): DuePlan {
       })
       const candidates: Candidate[] = []
 
+      // 4a. Order guard: a step at or below the furthest DONE step must never be
+      // sent (it would arrive after a later one: a step added or re-enabled below
+      // a sent one, a stale 'sending' row, a re-seeded step). Unlike the skips that
+      // travel with a chosen candidate, these are emitted for the pair regardless
+      // of whether it has a candidate today, so they get recorded and stay settled.
+      let maxDone = -1
+      for (const t of allSteps) {
+        if (isDone(recipientId, bond.id, t.id, 0)) maxDone = Math.max(maxDone, t.sendAfterDays ?? 0)
+      }
+      const behind = steps.filter(
+        (t) => (t.sendAfterDays ?? 0) <= maxDone && !isDone(recipientId, bond.id, t.id, 0),
+      )
+      for (const t of behind) orderSkips.push(make(t.id, 0))
+
       // 4. Sequence: the furthest-along overdue step wins, earlier ones are skipped.
       const overdue = steps
         .filter(
           (t) =>
-            today >= addDays(start, t.sendAfterDays ?? 0) && !isDone(recipientId, bond.id, t.id, 0),
+            (t.sendAfterDays ?? 0) > maxDone &&
+            today >= addDays(start, t.sendAfterDays ?? 0) &&
+            !isDone(recipientId, bond.id, t.id, 0),
         )
         .sort((a, b) => (b.sendAfterDays ?? 0) - (a.sendAfterDays ?? 0))
       if (overdue.length > 0) {
@@ -147,5 +165,6 @@ export function selectDue(input: DueInput): DuePlan {
     send.push(c.email)
     skip.push(...c.skips)
   }
+  skip.push(...orderSkips)
   return { send: send.sort(byRecipientThenTemplate), skip: skip.sort(byRecipientThenTemplate) }
 }
