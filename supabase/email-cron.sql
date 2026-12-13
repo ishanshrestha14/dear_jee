@@ -28,7 +28,10 @@ select cron.schedule(
       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets
                          where name = 'cron_secret')
     ),
-    body    := '{}'::jsonb
+    body    := '{}'::jsonb,
+    -- The function sends emails over SMTP one at a time; pg_net's default
+    -- timeout (about 5 s) would record most runs as timed out.
+    timeout_milliseconds := 60000
   );
   $cmd$
 );

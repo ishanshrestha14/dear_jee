@@ -1030,7 +1030,11 @@ begin
 end;
 $$;
 
-revoke all on function claim_email(uuid, uuid, uuid, int) from public;
+-- anon and authenticated are named explicitly: Supabase's default privileges
+-- grant EXECUTE on new public functions directly to them, and revoking from
+-- public does not remove those grants. Without this, any client could call
+-- /rest/v1/rpc/claim_email.
+revoke all on function claim_email(uuid, uuid, uuid, int) from public, anon, authenticated;
 grant execute on function claim_email(uuid, uuid, uuid, int) to service_role;
 
 -- First-draft copy, in the keepsake voice. `on conflict do nothing` so
