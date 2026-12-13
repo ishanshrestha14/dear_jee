@@ -47,7 +47,7 @@ function ComeBackEmail(p: ComeBackEmailProps) {
           fontFamily="Caveat"
           fallbackFontFamily="Georgia"
           webFont={{
-            url: 'https://fonts.gstatic.com/s/caveat/v18/WnznHAc5bAfYB2QRah7pcpNvOx-pjfJ9eIWpYQ.woff2',
+            url: 'https://fonts.gstatic.com/s/caveat/v23/WnznHAc5bAfYB2QRah7pcpNvOx-pjfJ9eIWpYT5KmgqHsA.woff2',
             format: 'woff2',
           }}
           fontWeight={400}
