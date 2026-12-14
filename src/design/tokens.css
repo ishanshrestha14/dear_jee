@@ -17,6 +17,9 @@
   --color-accent-soft: #e3b3a4;
   --color-accent-gold: #d4af37;
 
+  /* Glacier blue, for the December snowfall ONLY (src/design/Snowfall.tsx). */
+  --color-snow: #8fb8cc;
+
   --font-ui: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
   --font-letter: 'Lora', ui-serif, Georgia, serif;
   --font-hand: 'Caveat', ui-serif, cursive;
