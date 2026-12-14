@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { Button } from './Button'
+import { ErrorNote } from './ErrorNote'
 
 /**
  * Gates the authenticated routes. Also pushes a signed-in user who has not
@@ -20,15 +22,11 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   if (loading || (userId !== null && profile === null)) {
     if (error !== null) {
       return (
-        <div className="py-20 text-center">
-          <p role="alert" className="font-ui text-sm text-accent">{error}</p>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="mt-4 font-ui text-sm text-ink-muted underline underline-offset-4 hover:text-accent"
-          >
+        <div className="flex flex-col items-center gap-4 py-20">
+          <ErrorNote>{error}</ErrorNote>
+          <Button variant="quiet" onClick={() => void signOut()}>
             Sign out
-          </button>
+          </Button>
         </div>
       )
     }

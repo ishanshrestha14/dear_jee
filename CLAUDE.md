@@ -58,7 +58,8 @@ These are not style preferences. Each was a real defect found in review.
 - Never pure white `#FFFFFF` or pure black `#000000`.
 - Palette is fixed: `#FDFBF7`, `#F4EFE6`, `#2C2825`, `#1A1A1A` at 85%,
   `#C87963`, `#D4AF37`, plus `--color-paper-edge`, `--color-ink-muted`,
-  `--color-accent-soft`.
+  `--color-accent-soft`. One exception: `--color-snow` (glacier blue
+  `#8FB8CC`) exists for the December snowfall only — use it nowhere else.
 - **Three type ROLES only** — `font-ui` (Plus Jakarta Sans), `font-letter`, and
   `font-hand` (Caveat). The `font-letter` role is user-selectable per letter
   from a fixed set of five: Lora (default), EB Garamond, Courier Prime, Caveat,

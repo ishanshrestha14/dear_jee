@@ -3,6 +3,9 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { PaperTexture } from '../design/PaperTexture'
 import { useAuth } from '../auth/useAuth'
 import { profileRepository } from '../data'
+import { Button } from '../components/Button'
+import { ErrorNote } from '../components/ErrorNote'
+import { fieldStyles, labelStyles } from '../components/styles'
 
 interface LocationState {
   from?: string
@@ -37,14 +40,14 @@ export default function SetupProfile() {
 
   return (
     <div className="mx-auto max-w-[420px] pt-10">
-      <PaperTexture className="p-8 sm:p-10">
+      <PaperTexture className="p-6 sm:p-10">
         <h1 className="font-hand text-4xl text-ink-ui">What should they call you?</h1>
         <p className="mt-2 font-letter text-ink-letter">
           This is the name signed at the bottom of every letter you write.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-8">
-          <label htmlFor="name" className="font-ui text-xs text-ink-muted">
+          <label htmlFor="name" className={labelStyles}>
             Your name
           </label>
           <input
@@ -57,22 +60,19 @@ export default function SetupProfile() {
               setName(e.target.value)
               if (error) setError(null)
             }}
-            className="mt-1 w-full rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-sm text-ink-ui focus:border-accent focus:outline-none"
+            className={`mt-2 ${fieldStyles}`}
           />
 
-          {error && (
-            <p role="alert" className="mt-3 font-ui text-sm text-accent">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote className="mt-4">{error}</ErrorNote>}
 
-          <button
+          <Button
+            variant="primary"
             type="submit"
             disabled={busy || name.trim().length === 0}
-            className="mt-6 w-full rounded-full bg-accent px-6 py-2.5 font-ui text-sm font-medium text-paper-app transition-shadow hover:shadow-letter-lifted disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-6 w-full"
           >
             {busy ? 'One moment…' : 'Continue'}
-          </button>
+          </Button>
         </form>
       </PaperTexture>
     </div>

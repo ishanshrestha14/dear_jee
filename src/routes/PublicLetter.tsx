@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { PaperTexture } from '../design/PaperTexture'
+import { Creases } from '../design/Creases'
 import { LetterSheet } from '../components/LetterSheet'
 import { usePublicLetter } from '../hooks/usePublicLetter'
 
@@ -29,9 +30,10 @@ export default function PublicLetter() {
   }
 
   return (
-    <div className="min-h-screen bg-paper-app px-4 py-12 sm:py-20">
+    <div className="min-h-screen bg-paper-app px-4 py-12 sm:py-24">
       <div className="mx-auto max-w-[600px]">
-        <PaperTexture className="p-8 sm:p-12">
+        {/* No fold: the dog-ear is between the two of them, never shown to a stranger. */}
+        <PaperTexture className="p-6 sm:p-12" ornament={<Creases />}>
           <LetterSheet
             salutation={letter.salutation}
             body={letter.message}
@@ -42,7 +44,7 @@ export default function PublicLetter() {
           />
         </PaperTexture>
 
-        <p className="mt-8 text-center font-hand text-xl text-ink-muted">Dear Jee</p>
+        <p className="mt-12 text-center font-hand text-xl text-ink-muted">Dear Jee</p>
         <p className="mt-2 text-center font-ui text-xs text-ink-muted">
           Made with{' '}
           <span role="img" aria-label="love">

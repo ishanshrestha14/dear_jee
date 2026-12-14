@@ -1,10 +1,26 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { Snowfall } from '../design/Snowfall'
+import { isSnowSeason } from '../lib/season'
 
 interface LayoutProps {
   children: ReactNode
 }
+
+/**
+ * Header, content and footer share one column: wide enough for the inbox's
+ * two-up grid on desktop, the screen less 16px of desk each side on a phone.
+ * Single sheets (a letter, compose, settings) centre at 600px inside it.
+ */
+const COLUMN = 'mx-auto w-full max-w-3xl px-4 sm:px-6'
+
+// NavLink sets aria-current="page" itself; the current page is marked by full
+// ink, nothing more — no pill, no underline bar.
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  `-mx-2 inline-flex min-h-11 items-center px-2 font-ui text-sm transition-colors duration-150 ease-paper hover:text-ink-ui ${
+    isActive ? 'text-ink-ui' : 'text-ink-muted'
+  }`
 
 /** App shell: warm ground, a quiet header, and a centred content column. */
 export function Layout({ children }: LayoutProps) {
@@ -21,33 +37,32 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-paper-app">
-      <header className="mx-auto flex max-w-3xl items-baseline justify-between px-6 pt-10 pb-6">
-        <Link to="/" className="font-hand text-3xl text-ink-ui transition-colors hover:text-accent">
+      {/* December only. Above everything, modals included; never interactive. */}
+      {isSnowSeason(new Date()) && <Snowfall />}
+      <header className={`${COLUMN} flex items-center justify-between pt-8 pb-6`}>
+        <Link
+          to="/"
+          className="font-hand text-3xl text-ink-ui transition-colors duration-150 ease-paper hover:text-accent"
+        >
           Dear Jee
         </Link>
         {(canWrite || canOpenSettings) && (
-          <nav className="flex items-center gap-5">
+          <nav className="flex items-center gap-6">
             {canWrite && (
-              <Link
-                to="/compose"
-                className="font-ui text-sm font-medium text-ink-muted transition-colors hover:text-accent"
-              >
+              <NavLink to="/compose" className={navLink}>
                 Write a letter
-              </Link>
+              </NavLink>
             )}
             {canOpenSettings && (
-              <Link
-                to="/settings"
-                className="font-ui text-sm text-ink-muted transition-colors hover:text-accent"
-              >
+              <NavLink to="/settings" className={navLink}>
                 You
-              </Link>
+              </NavLink>
             )}
           </nav>
         )}
       </header>
-      <main className="mx-auto max-w-3xl px-6 pb-24">{children}</main>
-      <footer className="pb-10 text-center">
+      <main className={`${COLUMN} pb-24`}>{children}</main>
+      <footer className={`${COLUMN} pb-10 text-center`}>
         <p className="font-ui text-xs text-ink-muted">
           Made with{' '}
           <span role="img" aria-label="love">

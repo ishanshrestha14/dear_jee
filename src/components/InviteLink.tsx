@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Check, Link as LinkIcon } from 'lucide-react'
+import { Button } from './Button'
 
 /**
  * The unlinked empty state's main action: a copyable /join/<code> URL to
@@ -26,17 +27,13 @@ export function InviteLink({ inviteCode }: { inviteCode: string }) {
 
   return (
     <div className="mx-auto mt-8 max-w-sm">
-      <p className="break-all rounded-letter border border-paper-edge bg-paper-app px-3 py-2 font-ui text-xs text-ink-muted">
+      <p className="break-all rounded-control border border-paper-edge bg-paper-app px-3 py-3 font-ui text-xs text-ink-muted">
         {url}
       </p>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        className="mt-3 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2 font-ui text-sm font-medium text-paper-app transition-shadow hover:shadow-letter-lifted"
-      >
-        {copied ? <Check size={15} /> : <LinkIcon size={15} />}
+      <Button variant="primary" onClick={() => void copy()} className="mt-4">
+        {copied ? <Check size={16} strokeWidth={1.5} /> : <LinkIcon size={16} strokeWidth={1.5} />}
         {copied ? 'Copied' : 'Copy invite link'}
-      </button>
+      </Button>
     </div>
   )
 }

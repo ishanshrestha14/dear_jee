@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { ComposeLetter } from '../components/ComposeLetter'
+import { Button } from '../components/Button'
 import { useDraft } from '../hooks/useDraft'
 import { useLettersContext } from '../hooks/LettersProvider'
 import { formatLetterDate } from '../lib/format'
@@ -112,16 +113,14 @@ export default function Compose() {
   return (
     <div>
       {noticeShown && restored !== null && (
-        <p className="mx-auto mb-4 flex max-w-[600px] flex-wrap items-center gap-2 font-ui text-sm text-ink-muted">
-          Unsent, from {formatLetterDate(restored.savedAt)}.
-          <button
-            type="button"
-            onClick={startFresh}
-            className="font-ui text-sm text-ink-muted underline underline-offset-4 transition-colors hover:text-accent"
-          >
+        // "Picked up", not "Unsent": the Inbox already uses "not sent" for held
+        // letters, which are a different object from a draft.
+        <div className="mx-auto mb-2 flex max-w-[600px] flex-wrap items-center gap-x-4 font-ui text-sm text-ink-muted">
+          <p>Picked up where you left off, {formatLetterDate(restored.savedAt)}</p>
+          <Button variant="quiet" onClick={startFresh}>
             Start fresh
-          </button>
-        </p>
+          </Button>
+        </div>
       )}
       <ComposeLetter
         key={`new-${freshCount}`}

@@ -790,6 +790,36 @@ apply. That is the first time that has been true in this project.
 
 ---
 
+## Unslop pass — design polish *(complete, no SQL)*
+
+A UI-only pass against `UNSLOP.md`. The audit, the direction and every
+decision are in `docs/superpowers/specs/2026-11-09-unslop-design.md`. No
+change to `src/data/`, `src/hooks/`, `supabase/` or the five letter fonts.
+
+- **Shared controls.** `src/components/Button.tsx` (primary · secondary ·
+  quiet · destructive · icon), `ErrorNote.tsx`, and `styles.ts` for the class
+  strings. Every control has a 44px hit box, and every field uses 16px text
+  so iOS Safari doesn't zoom on focus.
+- **Accent means one thing.** It marks the primary action, the unread mark
+  and the current selection. Destructive actions are full ink, set apart, and
+  sit behind a confirm that names the consequence ("Delete letter" / "Keep
+  it"). Errors are ink with an accent rule, because accent text on paper is
+  2.88:1.
+- **Tokens.** `--radius-control` (10px), `--text-letter` (17px / 1.85),
+  `--ease-paper`. `src/design/motion.ts` mirrors the curve for Framer and is
+  the one design value outside `tokens.css`.
+- **The fold vocabulary.** Reading surfaces (the modal and the public letter)
+  carry two creases where a letter folds into thirds (`src/design/Creases.tsx`).
+  The dog-ear casts a sliver of shadow. Held and scheduled letters are drawn
+  as the reverse of the paper.
+- **Columns.** The inbox, Kept and chapters keep their two-up grid in the
+  768px shell. Single sheets (a letter, compose, settings) centre at 600px.
+- **Copy.** "Kept" everywhere for the archive. Held letters are "Not sent
+  yet" and the draft notice is "Picked up where you left off". The 💌 and 📅
+  are gone, and so is the exclamation mark. The footer ❤️ stays.
+- **Not verified visually.** Nobody has looked at this pass in a browser yet.
+  The creases and the dog-ear shadow especially need a look on a real phone.
+
 ## Open decisions and known gaps
 
 Full detail in `docs/superpowers/specs/2026-09-08-phase-3-carryover.md`.
@@ -800,6 +830,13 @@ The owner chose to keep it: the faded, low-contrast warmth is the product, and
 those two elements are peripheral rather than the letter itself. Revisit only
 if the app is ever used by someone who finds them illegible. The focus ring was
 fixed regardless — an invisible keyboard indicator is a defect, not a style.
+
+**Decided, 2026-11-09: the primary button label stands.** Cream
+(`paper-app`) on terracotta (`accent`) is 3.19:1, below AA's 4.5 for 14px
+text. Kept for the same reason as `ink-muted`: the alternatives (an `ink-ui`
+label at 4.43, or an `ink-ui` fill) change the app's colour identity. The label
+is weight 500 and the button is never the only cue. It always carries a verb
+the screen has already set up.
 
 **Resolved in Phase 3b:** Letters used to be deleted along with their author.
 Both `letters` foreign keys were `on delete cascade`, so one person could
