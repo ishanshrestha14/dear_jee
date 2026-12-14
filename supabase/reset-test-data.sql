@@ -18,6 +18,9 @@
 -- then block both people from ever bonding again, with link_partners failing
 -- on the index AFTER it has already written both partner_ids.
 
+-- email_log cascades from bonds anyway; cleared first so the intent is explicit.
+delete from email_log;
+delete from email_opt_outs;
 delete from letters;
 delete from bonds;
 update profiles set partner_id = null, invite_code = new_invite_code();

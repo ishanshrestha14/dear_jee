@@ -10,3 +10,9 @@ dist/
 
 # Vercel CLI link artifact
 .vercel
+
+# Brainstorming companion mockups
+.superpowers/
+
+# Supabase CLI scratch
+supabase/.temp/

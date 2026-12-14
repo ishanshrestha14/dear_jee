@@ -5,6 +5,7 @@ import type {
   Bond,
   BodyFont,
   BondRepository,
+  EmailRepository,
   Letter,
   LetterRepository,
   Profile,
@@ -180,6 +181,7 @@ export function createSupabaseRepositories(): {
   letters: LetterRepository
   profiles: ProfileRepository
   bonds: BondRepository
+  email: EmailRepository
 } {
   if (supabase === null) {
     throw new Error('createSupabaseRepositories called without configuration')
@@ -720,5 +722,22 @@ export function createSupabaseRepositories(): {
     },
   }
 
-  return { letters: letterRepository, profiles: profileRepository, bonds: bondRepository }
+  const emailRepository: EmailRepository = {
+    async unsubscribe(profileId, token) {
+      return guard(async () => {
+        const { error } = await db.functions.invoke('email-unsubscribe', {
+          body: { profileId, token },
+        })
+        if (error) return fail("That link didn't work. It may have been copied incompletely.")
+        return ok(true as const)
+      })
+    },
+  }
+
+  return {
+    letters: letterRepository,
+    profiles: profileRepository,
+    bonds: bondRepository,
+    email: emailRepository,
+  }
 }

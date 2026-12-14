@@ -1,0 +1,14 @@
+{
+  "imports": {
+    "react": "npm:react@19",
+    "@react-email/components": "npm:@react-email/components@0",
+    "@react-email/render": "npm:@react-email/render@1",
+    "nodemailer": "npm:nodemailer@6",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2"
+  },
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "jsxImportSourceTypes": "npm:@types/react@19"
+  }
+}

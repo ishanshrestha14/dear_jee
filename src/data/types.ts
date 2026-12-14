@@ -256,6 +256,11 @@ export interface ProfileRepository {
   linkPartner(userId: string, inviteCode: string): Promise<Result<Profile>>
 }
 
+export interface EmailRepository {
+  /** Opts this profile out of every Dear Jee email. Needs no sign-in. */
+  unsubscribe(profileId: string, token: string): Promise<Result<true>>
+}
+
 export interface BondRepository {
   /** Every bond this user has had, newest first. The open one, if any, is first. */
   list(userId: string): Promise<Result<Bond[]>>
