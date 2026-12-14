@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import { Snowfall } from '../design/Snowfall'
+import { isSnowSeason } from '../lib/season'
 
 interface LayoutProps {
   children: ReactNode
@@ -35,6 +37,8 @@ export function Layout({ children }: LayoutProps) {
 
   return (
     <div className="min-h-screen bg-paper-app">
+      {/* December only. Above everything, modals included; never interactive. */}
+      {isSnowSeason(new Date()) && <Snowfall />}
       <header className={`${COLUMN} flex items-center justify-between pt-8 pb-6`}>
         <Link
           to="/"
